@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Corkboard</title>
+<meta name="description" content="An endless cork board for notes, links and photos, tied together with red string.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool with a playful case-file mood
+   IDEA a detective's cork evidence wall: sticky notes, clippings, polaroids, pins and red yarn
+   PICTURE the board itself, full-bleed endless cork that pans and zooms with you
+   COLOUR cork tan ground, walnut-black chrome, red yarn accent, sticky-note pastels
+   TYPE Special Elite for labels and tags, Kalam handwriting on notes, system sans for controls
+   LAYOUT board fills the window; board name and search top-left, account and save status top-right, tool tray bottom, map bottom-right; phones drop the map */
+:root{--cork:#c08a55;--walnut:#1f1813;--walnut2:#352b23;--paper:#fbf9f2;--ink:#231c16;--muted:#6c6155;--yarn:#c1121f;--cink:#f4ebdf;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{overflow:hidden;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--cork)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#vp{position:fixed;inset:0;overflow:hidden;touch-action:none;background-color:var(--cork);user-select:none;-webkit-user-select:none}
+#vp.space,#vp.space .it{cursor:grab}
+#vp.panning,#vp.panning .it{cursor:grabbing}
+#vp.linking,#vp.linking .it{cursor:crosshair}
+#world,#tags{position:absolute;left:0;top:0;transform-origin:0 0}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(70,35,8,.30))}
+.it{position:absolute;left:0;top:0;transform-origin:50% 50%;cursor:grab;box-shadow:0 1px 1px rgba(0,0,0,.18),0 10px 18px -8px rgba(40,18,0,.55)}
+.it.drag{cursor:grabbing;box-shadow:0 2px 3px rgba(0,0,0,.15),0 24px 32px -10px rgba(40,18,0,.6)}
+.it.sel{outline:2px solid #fff;outline-offset:5px}
+.it.tgt{outline:3px solid var(--yarn);outline-offset:5px}
+.it .rs{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--walnut);cursor:nwse-resize;display:none}
+.it.sel .rs{display:block}
+.it img{-webkit-user-drag:none;user-select:none}
+.note{background:var(--c) linear-gradient(172deg,rgba(255,255,255,.28),rgba(255,255,255,0) 38%,rgba(0,0,0,.06));padding:30px 16px 14px;font-family:Kalam,"Comic Sans MS",cursive;color:#2b2118}
+.note .tx{height:100%;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.22;outline:none}
+.note.white{background:#fbfaf4;background-image:linear-gradient(to bottom,transparent 26px,#e66b6b 26px,#e66b6b 28px,transparent 28px),repeating-linear-gradient(to bottom,transparent 0 27px,#bcd4ea 27px 28px)}
+.it.editing,.it.editing .tx{cursor:text}
+.it [contenteditable="true"],.it [contenteditable="plaintext-only"]{user-select:text;-webkit-user-select:text;overflow:auto}
+/* link cards scale with their width (--k) and their own text size (--ts) */
+.link{background:var(--paper);display:flex;flex-direction:column;padding:calc(8px * var(--k,1));font-size:calc(15px * var(--k,1) * var(--ts,1))}
+.link .th{flex:none;aspect-ratio:1.91;background:#e8dfcd;overflow:hidden}
+.link .th>img{width:100%;height:100%;object-fit:cover;display:block}
+.link .ph{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#d8c3a0 repeating-linear-gradient(135deg,transparent 0 10px,rgba(255,255,255,.14) 10px 20px);color:#4d3a26;font-family:"Special Elite",Georgia,serif;padding:8px;text-align:center}
+.link .ph b{font-size:calc(46px * var(--k,1));line-height:1;font-weight:400}
+.link .ph span{font-size:calc(15px * var(--k,1));overflow-wrap:anywhere}
+.link .ph.load{font-family:inherit;font-size:calc(14px * var(--k,1));color:#6b5a45;animation:shimmer 1.2s ease-in-out infinite alternate}
+@keyframes shimmer{from{opacity:.55}to{opacity:1}}
+.link .lb{display:flex;flex-direction:column;gap:.3em;padding:.6em .25em .1em}
+.link .tt{font-weight:700;font-size:1.32em;line-height:1.2;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;outline:none;overflow-wrap:anywhere}
+.link.editing .tt{display:block}
+.link .ds{font-size:.93em;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.link .ft{margin-top:.25em;display:flex;align-items:center;gap:.45em;font-size:.86em;color:var(--muted)}
+.link .ft img{width:1.25em;height:1.25em;border-radius:3px;flex:none}
+.link .ft span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link .ft a{flex:none;color:#fff;background:var(--walnut);padding:.25em .85em;border-radius:999px;text-decoration:none;font-weight:600}
+.link .ft a:hover{background:var(--yarn)}
+.photo{background:#fdfdfa;padding:10px 10px 0;display:flex;flex-direction:column}
+.photo .im{flex:1;background:#d9d4ca;overflow:hidden}
+.photo .im img{width:100%;height:100%;object-fit:cover;display:block}
+.photo .cap{flex:none;height:40px;font:18px/40px Kalam,"Comic Sans MS",cursive;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;color:#2b2118}
+.photo.sel .cap:empty::before{content:"Double-click to add a caption";color:#a59a8b;font-size:15px}
+.pin{pointer-events:all;cursor:crosshair}
+.str path{fill:none;stroke-linecap:round}
+.str .hit{stroke:transparent;pointer-events:stroke;cursor:pointer}
+.str .sh{stroke:rgba(45,20,0,.3)}
+.str .hl{stroke:rgba(255,255,255,.3)}
+#tmp{fill:none;stroke-linecap:round;opacity:.8}
+.tag{position:absolute;left:0;top:0;background:#f3ead3;color:#2a1f14;font:15px/1.25 "Special Elite",Georgia,serif;padding:4px 10px 3px;white-space:nowrap;box-shadow:0 2px 5px rgba(40,18,0,.35);cursor:pointer;min-width:40px;text-align:center;outline:none}
+.tag.sel{outline:2px solid #fff;outline-offset:3px}
+.tag[contenteditable="true"],.tag[contenteditable="plaintext-only"]{cursor:text;user-select:text;-webkit-user-select:text;min-width:90px}
+#mq{position:fixed;display:none;border:1.5px dashed #fff;background:rgba(255,255,255,.12);pointer-events:none;z-index:8}
+#empty{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-1.5deg);background:var(--paper);padding:18px 26px;font:21px/1.35 Kalam,cursive;color:#3a2c1f;box-shadow:0 12px 24px -10px rgba(40,18,0,.6);pointer-events:none;display:none;text-align:center;width:min(440px,calc(100vw - 40px))}
+.ui{position:fixed;z-index:10}
+.top-l{top:14px;left:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 200px)}
+.tape{background:#16120f;color:#f6f1e6;font:19px/1 "Special Elite",Georgia,serif;letter-spacing:.04em;padding:9px 15px 8px;transform:rotate(-1.5deg);box-shadow:0 3px 8px rgba(0,0,0,.35);border-radius:2px;border:0}
+button.tape{cursor:pointer;display:inline-flex;align-items:center;gap:10px;max-width:min(380px,calc(100vw - 32px))}
+button.tape:hover{background:#2c241e}
+.tape span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tape svg{width:13px;height:13px;flex:none;opacity:.75}
+.search{position:relative}
+#q{width:280px;max-width:100%;height:40px;padding:0 12px;font:16px system-ui,sans-serif;border:1px solid rgba(40,25,10,.35);border-radius:8px;background:var(--paper);color:var(--ink);box-shadow:0 3px 10px rgba(40,18,0,.25)}
+#res{position:absolute;top:46px;left:0;width:340px;max-width:calc(100vw - 32px);background:var(--paper);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.35);padding:4px;display:none}
+#res button{display:flex;gap:8px;width:100%;text-align:left;padding:9px 10px;border:0;background:none;border-radius:7px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#res button.on,#res button:hover{background:#efe5d0}
+#res small{flex:none;color:var(--muted);width:40px;font-size:13px}
+#res p{margin:0;padding:9px 10px;color:var(--muted);font-size:14px}
+.pill{background:rgba(31,24,19,.9);color:var(--cink);border-radius:999px;height:36px;padding:0 14px;display:inline-flex;align-items:center;gap:8px;font-size:13.5px;border:0;white-space:nowrap}
+.top-r{top:14px;right:16px;display:flex;gap:8px;align-items:center}
+#st i{width:8px;height:8px;border-radius:50%;background:#7bd17b;flex:none}
+#st.busy i{background:#f2c14e}
+#st.err{background:#7a1414}
+#st.err i{background:#ff8a7a}
+#helpBtn{width:36px;padding:0;justify-content:center;font-weight:700;font-size:16px;cursor:pointer}
+#acct{padding:0 13px 0 4px;cursor:pointer;max-width:200px}
+#acct[hidden]{display:none}
+#acct img,#acct .ini{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;background:#5a4a3c;display:grid;place-items:center;font-weight:700;font-size:13px}
+#acct span{overflow:hidden;text-overflow:ellipsis}
+.pop{position:fixed;z-index:12;background:var(--paper);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.pop[hidden]{display:none}
+#acctMenu{top:58px;right:16px;padding:14px;width:270px}
+#acctMenu p{margin:0 0 12px;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+#acctMenu p b{display:block;color:var(--ink);font-size:15px}
+#acctMenu .btn{width:100%}
+#boards{top:66px;left:16px;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 170px);display:flex;flex-direction:column;overflow:hidden}
+#boards[hidden]{display:none}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 10px}
+.bh h2{margin:0;font:400 22px/1.1 "Special Elite",Georgia,serif}
+#bq{margin:0 16px 8px;height:40px;padding:0 12px;font:16px system-ui,sans-serif;border:1px solid #cdbd9f;border-radius:8px;background:#fff;color:var(--ink)}
+#blist{overflow:auto;padding:2px 8px 8px}
+#blist .fine{padding:8px}
+.brow{display:flex;align-items:center;gap:8px;padding:6px;border-radius:9px}
+.brow:hover{background:#f1e8d6}
+.brow.on{background:#ecdcbc}
+.brow canvas{flex:none;width:92px;height:60px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.bopen{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 2px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.bopen b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bopen small{font-size:13px;color:var(--muted)}
+.bic{flex:none;width:36px;height:36px;border:0;background:none;border-radius:8px;cursor:pointer;color:var(--muted);display:grid;place-items:center}
+.bic:hover{background:#e3d3b2;color:var(--ink)}
+.bic svg{width:17px;height:17px}
+#boards>.fine{margin:0;padding:10px 16px 14px;border-top:1px solid #e7dcc6}
+.tray{bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:5px;background:var(--walnut);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);max-width:calc(100vw - 260px);overflow-x:auto;scrollbar-width:none}
+.tray button{flex:none;height:44px;padding:0 13px;border:0;border-radius:10px;background:transparent;color:var(--cink);font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
+.tray button:hover{background:var(--walnut2)}
+.tray button.on{background:var(--yarn)}
+.tray button:disabled{opacity:.35;cursor:default;background:none}
+.tray kbd{font:12px system-ui,sans-serif;opacity:.5}
+.tray svg{width:18px;height:18px;flex:none}
+.tray .sep{flex:none;width:1px;background:rgba(255,255,255,.14);margin:8px 4px}
+.map{right:16px;bottom:16px;background:rgba(31,24,19,.92);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#mm{display:block;width:200px;height:128px;border-radius:7px;cursor:pointer;background:#a87444;touch-action:none}
+.zoom{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:5px}
+.zoom button{height:32px;min-width:38px;border:0;border-radius:7px;background:transparent;color:var(--cink);cursor:pointer;font-size:18px;font-weight:600}
+.zoom button:hover{background:var(--walnut2)}
+#zl{font-size:13px;font-variant-numeric:tabular-nums;min-width:56px}
+#sb{position:fixed;z-index:9;display:none;align-items:center;gap:2px;padding:4px;background:var(--walnut);border-radius:11px;box-shadow:0 8px 22px rgba(0,0,0,.35);white-space:nowrap}
+#sb button,#sb a{height:36px;padding:0 11px;border:0;background:none;color:var(--cink);border-radius:7px;font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#sb button:hover,#sb a:hover{background:var(--walnut2)}
+#sb .sw{width:24px;height:24px;padding:0;margin:0 3px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+#sb .sw:hover{border-color:rgba(255,255,255,.7)}
+#sb .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--walnut),0 0 0 4px #fff}
+#sb .div{width:1px;height:22px;background:rgba(255,255,255,.16);margin:0 4px}
+#sb .ts{font-family:Georgia,serif;padding:0 9px}
+#sb .ts.big{font-size:17px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,10px);background:var(--walnut);color:var(--cink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.dlg{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(25,14,6,.42);padding:16px}
+.dlg.open{display:grid}
+.dlg.gate{background:rgba(25,14,6,.55);z-index:45}
+.card{background:var(--paper);border-radius:12px;padding:22px;width:min(480px,100%);box-shadow:0 24px 60px rgba(0,0,0,.45);max-height:calc(100vh - 32px);overflow:auto}
+.card.wide{width:min(640px,100%)}
+.card h2{font:400 24px/1.1 "Special Elite",Georgia,serif;margin:0 0 14px}
+.card p{margin:0 0 10px;line-height:1.5}
+.card label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.card input[type=text]{width:100%;height:46px;font:16px system-ui,sans-serif;padding:0 12px;border:1px solid #bba98c;border-radius:8px;background:#fff;color:var(--ink)}
+.card code{background:#efe6d3;padding:2px 6px;border-radius:4px;font-size:14px;overflow-wrap:anywhere}
+.gate .card{text-align:center;padding:30px 28px 26px;width:min(420px,100%)}
+.gate .tape{display:inline-block;margin-bottom:22px;font-size:24px}
+.gbtn{display:inline-flex;align-items:center;gap:12px;height:46px;padding:0 20px 0 14px;border-radius:999px;border:1px solid #c9c2b6;background:#fff;color:#1f1f1f;font:600 15.5px system-ui,sans-serif;cursor:pointer;margin:8px 0 4px}
+.gbtn:hover{background:#f6f3ee}
+.gbtn svg{width:20px;height:20px}
+.err{color:#9b1010;font-size:14px;margin:10px 0 0!important}
+.err[hidden]{display:none}
+.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:16px;flex-wrap:wrap}
+.row .grow{flex:1}
+.btn{height:42px;padding:0 16px;border-radius:8px;border:1px solid #bba98c;background:#fff;font-weight:600;font-size:14.5px;cursor:pointer;color:var(--ink)}
+.btn.pri{background:var(--yarn);border-color:var(--yarn);color:#fff}
+.btn.warn{color:#9b1010}
+.keys{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:9px 18px;margin:0;font-size:15px;line-height:1.45}
+.keys dt{font-weight:700}
+.keys dd{margin:0}
+.fine{font-size:14px;color:var(--muted)}
+.chk{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:15px!important;margin:14px 0 0!important;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--yarn)}
+@media (max-width:1180px){.tray{left:16px;transform:none}}
+@media (max-width:900px){.tray kbd{display:none}.tray button{padding:0 11px}}
+@media (max-width:700px){
+  #mm{display:none}
+  .map{bottom:76px;right:10px;padding:3px}
+  .zoom{margin:0}
+  .tray{left:8px;right:8px;bottom:8px;max-width:none}
+  .top-l{left:10px;top:10px;gap:8px;max-width:calc(100vw - 150px)}
+  .top-r{right:10px;top:10px;gap:6px}
+  #st span,#acct span{display:none}
+  #st,#acct{padding:0 4px;width:36px;justify-content:center}
+  #st{padding:0 12px;width:auto}
+  #q{width:230px}
+  #boards{top:112px;left:10px;width:calc(100vw - 20px)}
+  .keys{grid-template-columns:minmax(0,1fr)}
+  .keys dd{margin-bottom:6px}
+}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}.link .ph.load{animation:none}}
+</style>
+</head>
+<body>
+<div id="vp">
+  <div id="world"></div>
+  <svg id="ink" aria-hidden="true"><defs id="defs"></defs><g id="wg"><g id="gS"></g><path id="tmp" style="display:none"/><g id="gP"></g></g></svg>
+  <div id="tags"></div>
+</div>
+<div class="vig"></div>
+<div id="mq"></div>
+<div id="empty">Double-click the cork to write a note.<br>Paste a link or drop a photo anywhere.</div>
+
+<header class="ui top-l">
+  <button class="tape" id="boardBtn" title="Your boards (B)" aria-haspopup="dialog" aria-controls="boards"><span id="bTitle">Corkboard</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4l4 4 4-4"/></svg></button>
+  <div class="search">
+    <input id="q" type="search" placeholder="Search this board" aria-label="Search this board" autocomplete="off" spellcheck="false">
+    <div id="res"></div>
+  </div>
+</header>
+
+<div class="ui top-r">
+  <span id="st" class="pill"><i></i><span>Loading…</span></span>
+  <button class="pill" id="acct" hidden aria-haspopup="menu" aria-controls="acctMenu"><img id="acctPic" alt="" referrerpolicy="no-referrer" hidden><b class="ini" id="acctIni"></b><span id="acctName"></span></button>
+  <button class="pill" id="helpBtn" aria-label="How it works">?</button>
+</div>
+<div class="pop" id="acctMenu" hidden>
+  <p><b id="acctFull"></b><span id="acctEmail"></span></p>
+  <button class="btn" id="signOut">Sign out</button>
+</div>
+
+<aside class="pop" id="boards" hidden aria-label="Your boards">
+  <div class="bh"><h2>Your boards</h2><button class="btn pri" id="newBoard">New board</button></div>
+  <input id="bq" type="search" placeholder="Find a board" aria-label="Find a board" autocomplete="off">
+  <div id="blist"></div>
+  <p class="fine">Each board keeps its own notes, links, photos and string. Press B to open this list.</p>
+</aside>
+
+<nav class="ui tray" aria-label="Tools">
+  <button id="bNote" title="New note (N)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 4h16v11l-5 5H4z"/><path d="M15 20v-5h5"/></svg>Note <kbd>N</kbd></button>
+  <button id="bLink" title="Pin a link (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Link <kbd>L</kbd></button>
+  <button id="bPhoto" title="Pin photos (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="15" rx="1"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>Photo <kbd>P</kbd></button>
+  <button id="bString" title="Tie red string (S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="2.5" fill="currentColor"/><circle cx="19" cy="17" r="2.5" fill="currentColor"/><path d="M6.5 8C9 15 13 13 17.5 15.5"/></svg>String <kbd>S</kbd></button>
+  <span class="sep"></span>
+  <button id="bUndo" aria-label="Undo" title="Undo (⌘Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 0 10h-2"/></svg></button>
+  <button id="bRedo" aria-label="Redo" title="Redo (⇧⌘Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l5 5-5 5"/><path d="M20 12H9a5 5 0 0 0 0 10h2"/></svg></button>
+  <button id="bFit" title="Fit everything (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Fit <kbd>F</kbd></button>
+</nav>
+
+<div class="ui map">
+  <canvas id="mm" aria-label="Map of the board. Click to jump."></canvas>
+  <div class="zoom">
+    <button id="zOut" aria-label="Zoom out">−</button>
+    <button id="zl" title="Back to 100%">100%</button>
+    <button id="zIn" aria-label="Zoom in">+</button>
+  </div>
+</div>
+
+<div id="sb" class="ui"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
+
+<div class="dlg" id="dlgLink">
+  <form class="card" id="linkForm">
+    <h2>Pin a link</h2>
+    <label for="linkIn">Paste one or more links. The title and thumbnail are fetched for you.</label>
+    <input id="linkIn" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://">
+    <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Pin it</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="dlgName">
+  <form class="card" id="nameForm">
+    <h2 id="nameH">Name this board</h2>
+    <label for="nameIn">What's this board for?</label>
+    <input id="nameIn" type="text" maxlength="120" autocomplete="off" placeholder="Untitled board">
+    <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="dlgDel">
+  <div class="card">
+    <h2>Delete this board?</h2>
+    <p id="delMsg"></p>
+    <div class="row"><button class="btn" data-close>Keep it</button><button class="btn pri" id="delGo">Delete board</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="dlgHelp">
+  <div class="card wide">
+    <h2>How the board works</h2>
+    <dl class="keys">
+      <dt>Boards</dt><dd>Click the board name in the top-left, or press B, to switch boards, start a new one, rename or delete.</dd>
+      <dt>Move around</dt><dd>Drag empty cork, scroll with a trackpad, or hold Space and drag. Click the map in the corner to jump.</dd>
+      <dt>Zoom</dt><dd>Pinch, or ⌘/Ctrl + scroll. F fits everything (or what's selected), 0 goes back to 100%.</dd>
+      <dt>Notes</dt><dd>Double-click the cork or press N. Double-click a note to edit it; Esc when done.</dd>
+      <dt>Links</dt><dd>Paste a link anywhere with ⌘V, or press L. Select a card and use A− / A+ to change its text size, or drag its corner to make the whole card bigger. Drop or paste a picture onto a selected card to change its thumbnail.</dd>
+      <dt>Photos</dt><dd>Paste, drop, or press P. You can drag images straight from other web pages. Double-click a photo to caption it.</dd>
+      <dt>Red string</dt><dd>Drag from an item's pin onto another item. Or Shift-click several items and press S to string them in that order. Click a string to recolour, label or delete it.</dd>
+      <dt>Select</dt><dd>Shift-drag over the cork to select an area. ⌘D duplicates, Delete removes.</dd>
+      <dt>Find</dt><dd>Press / to search every note, link and caption on this board.</dd>
+      <dt>Undo</dt><dd>⌘Z, and ⇧⌘Z to redo.</dd>
+    </dl>
+    <label class="chk"><input type="checkbox" id="wheelZoom"> Mouse wheel zooms instead of scrolling</label>
+    <p class="fine" id="saveNote" style="margin-top:12px">Your boards save automatically.</p>
+    <div class="row"><button class="btn warn" id="clearBtn">Clear this board</button><span class="grow"></span><button class="btn pri" data-close>Done</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="dlgStale">
+  <div class="card">
+    <h2>Board changed somewhere else</h2>
+    <p>This board is open in another tab or on another device, and that copy saved newer changes. Reload to pick up the latest version. Nothing here will overwrite it.</p>
+    <div class="row"><button class="btn" data-close>Stay here</button><button class="btn pri" id="reloadBtn">Reload</button></div>
+  </div>
+</div>
+
+<div class="dlg gate" id="setup">
+  <div class="card">
+    <h2 id="setupH">Almost there</h2>
+    <p id="setupP"></p>
+  </div>
+</div>
+
+<div class="dlg gate" id="gate">
+  <div class="card">
+    <div class="tape">Corkboard</div>
+    <h2>Sign in to your boards</h2>
+    <p>An endless cork board for notes, links and photos, tied together with red string. Each Google account gets its own private boards.</p>
+    <button class="gbtn" id="gSignIn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Sign in with Google</button>
+    <p class="err" id="gErr" hidden></p>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const vp = $('#vp'), world = $('#world'), tagsEl = $('#tags'), wg = $('#wg'), gS = $('#gS'), gP = $('#gP'), tmp = $('#tmp'), sb = $('#sb'), mq = $('#mq');
+const boardsEl = $('#boards'), blist = $('#blist'), bq = $('#bq'), acctMenu = $('#acctMenu');
+const NOTE = {yellow:'#fde66b', pink:'#f7a8c6', blue:'#a3d4f4', green:'#bde49f', orange:'#ffc376', white:'#fbfaf4'};
+const YARN = {red:'#c1121f', black:'#2b2421', blue:'#1f4fd1', green:'#2c7a35', yellow:'#e2a400'};
+const PINC = [['#ff7a7a','#d7263d','#6e0d19'],['#86b6ff','#1f6feb','#0b347d'],['#86e39a','#2e9e48','#11521f'],['#ffe385','#f2b705','#8a6007'],['#ffffff','#e7e1d3','#958c7a'],['#c9a6ff','#7b3fe4','#371778']];
+const MIN = .04, MAX = 4, PIN_Y = 14, MINW = {note:110, link:200, photo:110};
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SVGNS = 'http://www.w3.org/2000/svg';
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+const HASH_RE = /^#b-([A-Za-z0-9-]{8,40})$/;
+
+let store = null, boardId = null, boardTitle = '', rev = 0, conflicted = false, boardList = [];
+let B = {items:[], strings:[], view:{x:0, y:0, s:1}, z:1};
+let sel = new Set(), selStr = null, editing = null, linking = null, G = null, pinch = null, space = false;
+let lastColor = 'yellow', lastYarn = 'red';
+const els = new Map(), pinEls = new Map(), strEls = new Map(), tagEls = new Map(), mids = new Map(), inflight = new Set(), ptrs = new Map();
+const urls = new Map(), triedRefs = new Set();
+const mouse = {x: innerWidth / 2, y: innerHeight / 2, over: false};
+let wheelZoom = false;
+try { wheelZoom = localStorage.getItem('corkboard.wheelZoom') === '1'; } catch {}
+
+const uid = () => Math.random().toString(36).slice(2, 9) + (Date.now() % 1e7).toString(36);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const byId = id => B.items.find(i => i.id === id);
+const safeHref = u => /^https?:\/\//i.test(u || '') ? u : '#';
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u || ''; } };
+const toWorld = (sx, sy) => ({x: (sx - B.view.x) / B.view.s, y: (sy - B.view.y) / B.view.s});
+const toScreen = (wx, wy) => ({x: wx * B.view.s + B.view.x, y: wy * B.view.s + B.view.y});
+const linkH = w => Math.round((w - 16) / 1.91 + 150 * w / 280);
+const photoH = (w, ar) => Math.round(10 + (w - 20) / (ar || 1.33) + 40);
+const tilt = (m = 2.5) => +(Math.random() * m * 2 - m).toFixed(2);
+const randPin = () => Math.random() < .5 ? 0 : 1 + (Math.random() * 5 | 0);
+const centerWorld = () => { const p = toWorld(innerWidth / 2, innerHeight / 2); return {x: p.x + tilt(40), y: p.y + tilt(30)}; };
+const mouseWorld = () => mouse.over ? toWorld(mouse.x, mouse.y) : centerWorld();
+const editableSel = '[contenteditable="true"],[contenteditable="plaintext-only"]';
+
+/* Pictures are stored as references: "/uploads/..." on the local server, "sb:<path>" in Supabase
+   storage (shown through signed links that are fetched when a board opens). */
+function imgSrc(ref) {
+  if (typeof ref !== 'string' || !ref) return '';
+  if (ref.startsWith('sb:')) return urls.get(ref) || '';
+  return ref.startsWith('/uploads/') || /^https:\/\//i.test(ref) ? ref : '';
+}
+const refsOf = it => it.type === 'photo' ? [it.src] : it.type === 'link' ? [it.img, it.icon] : [];
+const collectRefs = items => items.flatMap(refsOf).filter(r => typeof r === 'string' && r.startsWith('sb:') && !urls.has(r));
+
+/* ---------- cork + pins ---------- */
+function corkTile() {
+  const N = 384, c = document.createElement('canvas'); c.width = c.height = N * 2;
+  const g = c.getContext('2d'); g.scale(2, 2);
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  g.fillStyle = '#c08a55'; g.fillRect(0, 0, N, N);
+  const cols = ['#8e5a2d','#a46c3b','#b97f49','#d6a36c','#e6bb85','#9a6434','#c9955f'];
+  const blob = (x, y, rx, ry, a, col, al) => {
+    g.globalAlpha = al; g.fillStyle = col;
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) {
+      const X = x + ox, Y = y + oy;
+      if (X + rx < 0 || X - rx > N || Y + rx < 0 || Y - rx > N) continue;
+      g.beginPath(); g.ellipse(X, Y, rx, ry, a, 0, Math.PI * 2); g.fill();
+    }
+  };
+  for (let i = 0; i < 16000; i++) { const r = .5 + rnd() ** 2 * 2.8; blob(rnd() * N, rnd() * N, r, r * (.45 + rnd() * .55), rnd() * Math.PI, cols[rnd() * cols.length | 0], .3 + rnd() * .6); }
+  for (let i = 0; i < 700; i++) { const r = .4 + rnd() * 1.1; blob(rnd() * N, rnd() * N, r, r * .8, rnd() * 3, '#5a3414', .35 + rnd() * .4); }
+  return c.toDataURL('image/png');
+}
+$('#defs').innerHTML = PINC.map(([l, m, d], i) =>
+  `<radialGradient id="pg${i}" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="${l}"/><stop offset=".45" stop-color="${m}"/><stop offset="1" stop-color="${d}"/></radialGradient>` +
+  `<g id="pin${i}"><ellipse cx="4.5" cy="6.5" rx="9" ry="7.5" fill="rgba(45,20,0,.32)"/><circle r="9" fill="url(#pg${i})"/><ellipse cx="-3.2" cy="-3.6" rx="3.2" ry="2.3" fill="#fff" opacity=".6"/></g>`).join('');
+
+/* ---------- items ---------- */
+function pinPos(it) {
+  const r = (it.r || 0) * Math.PI / 180, oy = -it.h / 2 + PIN_Y;
+  return {x: it.x + it.w / 2 - oy * Math.sin(r), y: it.y + it.h / 2 + oy * Math.cos(r)};
+}
+function inner(it) {
+  if (it.type === 'note') return `<div class="tx">${esc(it.text)}</div><i class="rs"></i>`;
+  if (it.type === 'photo') { const s = imgSrc(it.src); return `<div class="im">${s ? `<img src="${esc(s)}" alt="" draggable="false" decoding="async">` : ''}</div><div class="cap">${esc(it.caption)}</div><i class="rs"></i>`; }
+  const img = imgSrc(it.img), ic = imgSrc(it.icon), d = it.site || host(it.url);
+  const th = it.pending ? '<div class="ph load">Fetching preview…</div>'
+    : img ? `<img src="${esc(img)}" alt="" draggable="false" decoding="async">`
+    : `<div class="ph"><b>${esc((d[0] || '?').toUpperCase())}</b><span>${esc(d)}</span></div>`;
+  return `<div class="th">${th}</div><div class="lb"><div class="tt">${esc(it.title || it.url)}</div>` +
+    (it.desc ? `<div class="ds">${esc(it.desc)}</div>` : '') +
+    `<div class="ft">${ic ? `<img src="${esc(ic)}" alt="" draggable="false">` : ''}<span>${esc(host(it.url))}</span><a href="${esc(safeHref(it.url))}" target="_blank" rel="noopener noreferrer">Open</a></div></div><i class="rs"></i>`;
+}
+function build(it) {
+  let el = els.get(it.id);
+  if (!el) { el = document.createElement('div'); el.dataset.id = it.id; els.set(it.id, el); world.appendChild(el); }
+  el.className = `it ${it.type}${it.type === 'note' ? ' ' + it.color : ''}${sel.has(it.id) ? ' sel' : ''}`;
+  if (it.type === 'note') el.style.setProperty('--c', NOTE[it.color] || NOTE.yellow);
+  el.innerHTML = inner(it);
+  place(it);
+  if (it.type === 'note') fit(it);
+  if (it.type === 'link') { measure(it); if (it.pending && !inflight.has(it.id)) fetchPreview(it.id); }
+  const missing = refsOf(it).filter(r => typeof r === 'string' && r.startsWith('sb:') && !urls.has(r) && !triedRefs.has(r));
+  if (missing.length && store) {
+    missing.forEach(r => triedRefs.add(r));
+    const bid = boardId;
+    store.resolve(missing).then(() => { if (bid === boardId && byId(it.id) === it) { build(it); sched(); } }).catch(() => {});
+  }
+}
+function place(it) {
+  const el = els.get(it.id); if (!el) return;
+  el.style.width = it.w + 'px';
+  if (it.type === 'link') { el.style.height = ''; el.style.setProperty('--k', (it.w / 280).toFixed(3)); el.style.setProperty('--ts', it.ts || 1); }
+  else el.style.height = it.h + 'px';
+  el.style.transform = `translate(${it.x}px,${it.y}px) rotate(${it.r || 0}deg)`;
+  el.style.zIndex = it.z || 1;
+}
+/* link cards size themselves to their text; keep their height in step for pins, strings and the map */
+function measure(it) { const el = els.get(it.id); const h = el?.offsetHeight; if (h) it.h = h; }
+function fit(it) {
+  const tx = els.get(it.id)?.querySelector('.tx'); if (!tx) return;
+  let fs = Math.round(clamp(Math.min(it.w / 7.2, it.h / 4.4), 14, 44));
+  tx.style.fontSize = fs + 'px';
+  while (fs > 11 && tx.scrollHeight > tx.clientHeight + 1) { fs -= 1; tx.style.fontSize = fs + 'px'; }
+}
+function renderAll() {
+  for (const [id, el] of els) if (!byId(id)) { el.remove(); els.delete(id); }
+  for (const id of [...sel]) if (!byId(id)) sel.delete(id);
+  if (selStr && !B.strings.some(s => s.id === selStr)) selStr = null;
+  B.items.forEach(build);
+  draw(); updEmpty(); mmDirty();
+}
+const updEmpty = () => { $('#empty').style.display = B.items.length || !boardId ? 'none' : 'block'; };
+
+/* ---------- strings, pins, labels ---------- */
+let drawQ = false;
+const sched = () => { if (!drawQ) { drawQ = true; requestAnimationFrame(() => { drawQ = false; draw(); }); } };
+const mk = (tag, attrs, parent) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
+function curve(a, b) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y), sag = Math.min(46, d * .05);
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + sag;
+  const cx = 2 * mx - (a.x + b.x) / 2, cy = 2 * my - (a.y + b.y) / 2;
+  return {d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, mx, my};
+}
+function draw() {
+  const s = B.view.s, sw = Math.max(3, 2.2 / s), idx = new Map(B.items.map(i => [i.id, i]));
+  mids.clear();
+  for (const st of B.strings) {
+    const a = idx.get(st.a), b = idx.get(st.b); if (!a || !b) continue;
+    let g = strEls.get(st.id);
+    if (!g) { g = mk('g', {class: 'str', 'data-id': st.id}, gS); for (const c of ['hit', 'sh', 'yn', 'hl']) mk('path', {class: c}, g); strEls.set(st.id, g); }
+    const c = curve(pinPos(a), pinPos(b)); mids.set(st.id, c);
+    const [hit, sh, yn, hl] = g.children, on = st.id === selStr;
+    for (const p of g.children) p.setAttribute('d', c.d);
+    hit.setAttribute('stroke-width', 18 / s);
+    sh.setAttribute('stroke-width', on ? sw * 2.8 : sw);
+    sh.setAttribute('transform', on ? '' : 'translate(2 4)');
+    sh.style.stroke = on ? '#fff' : '';
+    yn.setAttribute('stroke', YARN[st.color] || YARN.red); yn.setAttribute('stroke-width', sw);
+    hl.setAttribute('stroke-width', sw * .35); hl.setAttribute('stroke-dasharray', `${(sw * .9).toFixed(2)} ${(sw * 1.3).toFixed(2)}`);
+  }
+  for (const [id, g] of strEls) if (!mids.has(id)) { g.remove(); strEls.delete(id); }
+
+  if (linking && idx.get(linking.from)) {
+    const to = linking.to && idx.get(linking.to) ? pinPos(idx.get(linking.to)) : toWorld(mouse.x, mouse.y);
+    tmp.setAttribute('d', curve(pinPos(idx.get(linking.from)), to).d);
+    tmp.setAttribute('stroke', YARN[lastYarn]); tmp.setAttribute('stroke-width', sw);
+    tmp.setAttribute('stroke-dasharray', linking.to ? '' : `${sw * 3} ${sw * 2}`);
+    tmp.style.display = '';
+  } else tmp.style.display = 'none';
+
+  for (const it of B.items) {
+    let p = pinEls.get(it.id);
+    const ref = '#pin' + ((it.pin | 0) % PINC.length);
+    if (!p) { p = mk('use', {class: 'pin', 'data-id': it.id}, gP); pinEls.set(it.id, p); }
+    if (p.getAttribute('href') !== ref) p.setAttribute('href', ref);
+    const q = pinPos(it); p.setAttribute('x', q.x.toFixed(1)); p.setAttribute('y', q.y.toFixed(1));
+  }
+  for (const [id, p] of pinEls) if (!idx.has(id)) { p.remove(); pinEls.delete(id); }
+
+  for (const st of B.strings) {
+    const m = mids.get(st.id), isEd = editing?.sid === st.id;
+    let t = tagEls.get(st.id);
+    if (!m || !(st.label || isEd)) { if (t && !isEd) { t.remove(); tagEls.delete(st.id); } continue; }
+    if (!t) { t = document.createElement('div'); t.className = 'tag'; t.dataset.sid = st.id; t.textContent = st.label; tagsEl.appendChild(t); tagEls.set(st.id, t); }
+    if (!isEd && t.textContent !== st.label) t.textContent = st.label;
+    t.style.transform = `translate(${m.mx.toFixed(1)}px,${m.my.toFixed(1)}px) translate(-50%,-50%) rotate(-2deg)`;
+    t.classList.toggle('sel', st.id === selStr);
+  }
+  for (const [id, t] of tagEls) if (!mids.has(id)) { t.remove(); tagEls.delete(id); }
+  $('#bString').classList.toggle('on', !!linking);
+  updSB();
+}
+
+/* ---------- view ---------- */
+let lastS = 0;
+function applyView() {
+  const {x, y, s} = B.view, T = `translate(${x}px,${y}px) scale(${s})`;
+  world.style.transform = T; tagsEl.style.transform = T;
+  wg.setAttribute('transform', `translate(${x} ${y}) scale(${s})`);
+  const bs = 384 * clamp(s, .3, 2.4);
+  vp.style.backgroundSize = `${bs}px ${bs}px`;
+  vp.style.backgroundPosition = `${x}px ${y}px`;
+  $('#zl').textContent = Math.round(s * 100) + '%';
+  if (s !== lastS || linking) { lastS = s; sched(); } else updSB();
+  mmDirty();
+}
+function zoomAt(sx, sy, f) {
+  const v = B.view, ns = clamp(v.s * f, MIN, MAX), k = ns / v.s;
+  v.x = sx - (sx - v.x) * k; v.y = sy - (sy - v.y) * k; v.s = ns;
+  applyView(); saveView();
+}
+let flyRaf = 0;
+function flyTo(t, animate = true) {
+  cancelAnimationFrame(flyRaf);
+  if (!animate || RM) { B.view = {...t}; applyView(); saveView(); return; }
+  const f = {...B.view}, t0 = performance.now(), D = 450, W = innerWidth / 2, H = innerHeight / 2;
+  const cF = {x: (W - f.x) / f.s, y: (H - f.y) / f.s}, cT = {x: (W - t.x) / t.s, y: (H - t.y) / t.s};
+  const step = now => {
+    const p = Math.min(1, (now - t0) / D), e = p < .5 ? 4 * p * p * p : 1 - (2 - 2 * p) ** 3 / 2;
+    const s = Math.exp(Math.log(f.s) + (Math.log(t.s) - Math.log(f.s)) * e);
+    const cx = cF.x + (cT.x - cF.x) * e, cy = cF.y + (cT.y - cF.y) * e;
+    B.view = {s, x: W - cx * s, y: H - cy * s}; applyView();
+    if (p < 1) flyRaf = requestAnimationFrame(step); else saveView();
+  };
+  flyRaf = requestAnimationFrame(step);
+}
+function bbox(items) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const it of items) { x0 = Math.min(x0, it.x); y0 = Math.min(y0, it.y); x1 = Math.max(x1, it.x + it.w); y1 = Math.max(y1, it.y + it.h); }
+  return {x0, y0, x1, y1};
+}
+function fitTo(ids, animate = true, maxS = 1.25) {
+  const its = ids ? ids.map(byId).filter(Boolean) : B.items;
+  if (!its.length) { flyTo({x: innerWidth / 2, y: innerHeight / 2, s: 1}, animate); return; }
+  // keep clear of the top bar, the tray, and the map (beside it or above it, whichever leaves more room)
+  const b = bbox(its), pad = 50, mmOn = !!mm.offsetParent;
+  const boxes = [{r: 0, t: 70, bt: mmOn ? 190 : 84}];
+  if (mmOn) boxes.push({r: 240, t: 70, bt: 84});
+  let best = null;
+  for (const o of boxes) {
+    const W = innerWidth - o.r, H = innerHeight - o.t - o.bt;
+    const s = clamp(Math.min((W - pad * 2) / (b.x1 - b.x0), (H - pad * 2) / (b.y1 - b.y0)), MIN, maxS);
+    if (!best || s > best.s) best = {s, x: W / 2 - (b.x0 + b.x1) / 2 * s, y: o.t + H / 2 - (b.y0 + b.y1) / 2 * s};
+  }
+  flyTo(best, animate);
+}
+
+/* ---------- history + saving ---------- */
+const U = [], R = [];
+let last = '';
+const snap = () => JSON.stringify({items: B.items, strings: B.strings});
+function commit() {
+  const now = snap(); if (now === last) return;
+  U.push(last); if (U.length > 200) U.shift(); R.length = 0; last = now; updUR(); save();
+}
+function silent() { last = snap(); save(); }
+function restore(s) { const o = JSON.parse(s); B.items = o.items; B.strings = o.strings; sel.clear(); selStr = null; linking = null; renderAll(); save(); }
+function undo() { finishEdit(); if (!U.length) return; R.push(last); last = U.pop(); restore(last); updUR(); }
+function redo() { finishEdit(); if (!R.length) return; U.push(last); last = R.pop(); restore(last); updUR(); }
+const updUR = () => { $('#bUndo').disabled = !U.length; $('#bRedo').disabled = !R.length; };
+
+const doc = () => ({items: B.items, strings: B.strings, view: B.view, z: B.z, lastColor, lastYarn});
+function summarize(b) {
+  const index = new Map(), sketch = [];
+  for (const i of b.items.slice(0, 250)) { index.set(i.id, sketch.length); sketch.push([Math.round(i.x), Math.round(i.y), Math.round(i.w), Math.round(i.h), i.type === 'note' ? i.color : i.type]); }
+  const lines = b.strings.filter(s => index.has(s.a) && index.has(s.b)).slice(0, 250).map(s => [index.get(s.a), index.get(s.b)]);
+  return {count: b.items.length, sketch, lines};
+}
+let saveT = 0, saveDue = 0, saveP = null, dirty = false;
+function save(delay = 500) {
+  if (!boardId) return;
+  dirty = true; status('Unsaved', 'busy');
+  const due = Date.now() + delay;
+  if (saveT && saveDue <= due) return;
+  clearTimeout(saveT); saveDue = due; saveT = setTimeout(flush, delay);
+}
+const saveView = () => save(1200);
+async function flush() {
+  saveT = 0;
+  if (!dirty || conflicted || !boardId || !store) return;
+  if (saveP) { saveT = setTimeout(flush, 300); saveDue = Date.now() + 300; return; }
+  const id = boardId, base = rev, body = JSON.parse(JSON.stringify(doc())), sum = summarize(B);
+  dirty = false; status('Saving…', 'busy');
+  saveP = (async () => {
+    try {
+      const r = await store.saveBoard(id, base, body, sum);
+      if (id !== boardId) return;
+      rev = r.rev;
+      if (!dirty) status('Saved');
+    } catch (e) {
+      if (id !== boardId) return;
+      if (e.code === 'conflict') { conflicted = true; status('Changed somewhere else', 'err'); openDlg('dlgStale'); }
+      else if (e.code === 'gone') { conflicted = true; status('This board was deleted', 'err'); }
+      else if (e.code === 'signin') { dirty = true; status('Signed out', 'err'); showGate(); }
+      else { dirty = true; status('Not saved, retrying…', 'err'); saveT = setTimeout(flush, 4000); saveDue = Date.now() + 4000; }
+    }
+  })();
+  await saveP; saveP = null;
+}
+async function flushNow() { clearTimeout(saveT); saveT = 0; if (saveP) await saveP; if (dirty) await flush(); }
+function status(txt, cls = '') { const s = $('#st'); s.className = 'pill ' + cls; s.lastElementChild.textContent = txt; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) flush(); });
+addEventListener('pagehide', () => { if (dirty && !conflicted && boardId && store?.beacon) store.beacon(boardId, {...doc(), base: rev}); });
+
+/* ---------- selection + toolbar ---------- */
+function refreshSel() { for (const [id, el] of els) el.classList.toggle('sel', sel.has(id)); sched(); }
+function clearSel() { sel.clear(); selStr = null; refreshSel(); }
+function selectString(id) { sel.clear(); selStr = id; refreshSel(); }
+function updSB() {
+  let html = '', x = 0, top = 0, bottom = 0;
+  if ((G && G.moved) || pinch) { sb.style.display = 'none'; return; }
+  if (selStr && mids.has(selStr)) {
+    const st = B.strings.find(s => s.id === selStr), m = mids.get(selStr), p = toScreen(m.mx, m.my);
+    x = p.x; top = p.y - 24; bottom = p.y + 24;
+    html = Object.entries(YARN).map(([k, v]) => `<button class="sw${st.color === k ? ' on' : ''}" data-yarn="${k}" style="background:${v}" aria-label="${k} string"></button>`).join('') +
+      `<span class="div"></span><button data-act="label">${st.label ? 'Edit label' : 'Label'}</button><button data-act="del">Delete</button>`;
+  } else if (sel.size) {
+    const its = [...sel].map(byId).filter(Boolean); if (!its.length) { sb.style.display = 'none'; return; }
+    const b = bbox(its), a = toScreen(b.x0, b.y0), c = toScreen(b.x1, b.y1);
+    x = (a.x + c.x) / 2; top = a.y - 18; bottom = c.y + 18;
+    const one = its.length === 1 ? its[0] : null;
+    if (its.every(i => i.type === 'note')) {
+      const cur = one ? one.color : '';
+      html += Object.entries(NOTE).map(([k, v]) => `<button class="sw${cur === k ? ' on' : ''}" data-color="${k}" style="background:${v}" aria-label="${k} note"></button>`).join('') + '<span class="div"></span>';
+    }
+    if (its.some(i => i.type === 'link')) html += `<button class="ts" data-act="tsdown" aria-label="Smaller text" title="Smaller text">A−</button><button class="ts big" data-act="tsup" aria-label="Bigger text" title="Bigger text">A+</button><span class="div"></span>`;
+    if (one?.type === 'link') html += `<a href="${esc(safeHref(one.url))}" target="_blank" rel="noopener noreferrer">Open</a><button data-act="refresh">Refresh preview</button>`;
+    if (one?.type === 'photo') html += `<button data-act="caption">Caption</button>`;
+    html += one ? `<button data-act="string">Tie string</button>` : `<button data-act="string">String them together</button>`;
+    html += `<button data-act="del">Delete</button>`;
+  } else { sb.style.display = 'none'; return; }
+  if (sb.dataset.h !== html) { sb.innerHTML = html; sb.dataset.h = html; }
+  sb.style.display = 'flex';
+  const w = sb.offsetWidth, h = sb.offsetHeight;
+  const left = clamp(x - w / 2, 8, innerWidth - w - 8);
+  const y = top - h > 64 ? top - h : Math.min(bottom, innerHeight - h - 90);
+  sb.style.left = left + 'px'; sb.style.top = y + 'px';
+}
+sb.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.color) {
+    for (const id of sel) { const it = byId(id); if (it?.type === 'note') { it.color = b.dataset.color; build(it); } }
+    lastColor = b.dataset.color; commit(); mmDirty(); updSB(); return;
+  }
+  if (b.dataset.yarn) { const st = B.strings.find(s => s.id === selStr); if (st) { st.color = lastYarn = b.dataset.yarn; commit(); sched(); } return; }
+  const act = b.dataset.act;
+  if (act === 'del') del();
+  else if (act === 'label') editLabel(selStr);
+  else if (act === 'string') stringTool();
+  else if (act === 'caption') { const it = byId([...sel][0]); if (it) startEdit(it, 'caption', '.cap'); }
+  else if (act === 'refresh') { const it = byId([...sel][0]); if (it) { Object.assign(it, {pending: true, title: '', desc: '', img: '', icon: ''}); build(it); } }
+  else if (act === 'tsup' || act === 'tsdown') {
+    for (const id of sel) {
+      const it = byId(id); if (it?.type !== 'link') continue;
+      it.ts = clamp(+((it.ts || 1) * (act === 'tsup' ? 1.15 : 1 / 1.15)).toFixed(2), .6, 2.6);
+      place(it); measure(it);
+    }
+    commit(); sched(); mmDirty();
+  }
+});
+
+/* ---------- creating things ---------- */
+function addItem(it) { it.id = it.id || uid(); it.z = ++B.z; it.pin = it.pin ?? randPin(); B.items.push(it); build(it); updEmpty(); mmDirty(); return it; }
+function addNote(x, y, text = '', color = lastColor) {
+  if (!boardId) return;
+  const it = addItem({type: 'note', color, text, w: 210, h: 190, x: Math.round(x - 105), y: Math.round(y - 95), r: tilt()});
+  sel = new Set([it.id]); selStr = null; refreshSel();
+  if (text) commit(); else startEdit(it, 'text', '.tx', true);
+  return it;
+}
+function addLinks(urlList, at) {
+  if (!boardId) return;
+  const w = 280, h = linkH(w), made = [];
+  urlList.forEach((url, i) => {
+    const it = addItem({type: 'link', url, title: '', desc: '', site: host(url), img: '', icon: '', pending: true, w, h,
+      x: Math.round(at.x - w / 2 + i * (w + 40)), y: Math.round(at.y - h / 2 + (i % 2) * 24), r: tilt(1.5)});
+    made.push(it.id);
+  });
+  sel = new Set(made); selStr = null; refreshSel(); commit();
+}
+async function fetchPreview(id) {
+  const it0 = byId(id); if (!it0 || !store) return;
+  const bid = boardId;
+  inflight.add(id);
+  let d = null, problem = '';
+  try { d = await store.preview(it0.url); } catch (e) { if (e.code === 'signin') showGate(); else problem = e.message; }
+  inflight.delete(id);
+  if (bid !== boardId) return;
+  const it = byId(id); if (!it || !it.pending) return;
+  it.pending = false;
+  if (d) Object.assign(it, {title: it.title || d.title || '', desc: it.desc || d.desc || '', site: d.site || it.site, img: d.img || it.img || '', icon: d.icon || it.icon || ''});
+  if (problem) toast(`Couldn't fetch the link preview: ${problem}.`, 6000);
+  else if (!it.img) toast(`No preview picture from ${host(it.url)}. Drop or paste an image onto the card to add one.`, 4200);
+  build(it); silent(); sched(); mmDirty();
+}
+const dims = src => new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth / i.naturalHeight || 1.33); i.onerror = () => res(1.33); i.src = src; });
+async function uploadImage(file) {
+  try {
+    let blob = file, ar = 0;
+    const bmp = await createImageBitmap(file).catch(() => null);
+    if (bmp) {
+      ar = bmp.width / bmp.height;
+      const big = Math.max(bmp.width, bmp.height), plain = /^image\/(jpeg|png|gif|webp)$/.test(file.type);
+      if (file.type !== 'image/gif' && (big > 1800 || !plain)) {
+        const k = Math.min(1, 1800 / big), c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        blob = await new Promise(r => c.toBlob(r, 'image/webp', .86));
+        if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .88));
+      }
+      bmp.close?.();
+    }
+    if (!ar) { const u = URL.createObjectURL(file); ar = await dims(u); URL.revokeObjectURL(u); }
+    return {ref: await store.upload(blob), ar};
+  } catch (err) {
+    if (err.code === 'signin') showGate(); else toast(`Couldn't add that image (${err.message || 'unknown error'}).`, 4000);
+    return null;
+  }
+}
+function addPhoto(ref, ar, x, y) {
+  const w = ar >= 1 ? 280 : 220;
+  return addItem({type: 'photo', src: ref, ar, caption: '', w, h: photoH(w, ar), x: Math.round(x), y: Math.round(y), r: tilt()});
+}
+async function addFiles(files, at, link) {
+  if (!boardId) return;
+  const bid = boardId, imgs = [...files].filter(f => f.type.startsWith('image/'));
+  if (!imgs.length) { toast('Only images can be pinned from files.'); return; }
+  if (link && imgs.length === 1) {
+    const up = await uploadImage(imgs[0]);
+    if (up && bid === boardId && byId(link.id)) { link.img = up.ref; link.pending = false; build(link); commit(); sched(); }
+    return;
+  }
+  if (imgs.length > 1) toast(`Pinning ${imgs.length} photos…`);
+  const made = []; let cx = at.x;
+  for (const f of imgs) {
+    const up = await uploadImage(f); if (!up) continue;
+    if (bid !== boardId) { toast('You switched boards before the photos finished, so they were not pinned.'); return; }
+    const w = up.ar >= 1 ? 280 : 220, h = photoH(w, up.ar);
+    const it = addPhoto(up.ref, up.ar, made.length ? cx : cx - w / 2, at.y - h / 2);
+    cx = it.x + w + 30; made.push(it.id);
+  }
+  if (made.length) { sel = new Set(made); selStr = null; refreshSel(); commit(); }
+}
+async function addRemoteImage(src, at, link) {
+  if (!boardId) return;
+  const bid = boardId;
+  toast('Pinning image…');
+  try {
+    const ref = await store.grabImage(src);
+    if (bid !== boardId) return;
+    if (link) { if (byId(link.id)) { link.img = ref; link.pending = false; build(link); commit(); sched(); } return; }
+    const ar = await dims(imgSrc(ref)), w = ar >= 1 ? 280 : 220;
+    const it = addPhoto(ref, ar, at.x - w / 2, at.y - photoH(w, ar) / 2);
+    sel = new Set([it.id]); selStr = null; refreshSel(); commit();
+  } catch (e) {
+    if (e.code === 'signin') return showGate();
+    if (bid !== boardId) return;
+    if (!link) addLinks([src], at); else toast("Couldn't fetch that image.");
+  }
+}
+function extractUrls(text) {
+  const parts = text.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length || parts.length > 20) return null;
+  if (!parts.every(p => /^https?:\/\/\S+$/i.test(p) || /^www\.\S+\.\S+$/i.test(p))) return null;
+  return parts.map(p => /^https?:/i.test(p) ? p : 'https://' + p);
+}
+function connect(a, b) {
+  if (!a || !b || a === b) return;
+  const ex = B.strings.find(s => (s.a === a && s.b === b) || (s.a === b && s.b === a));
+  if (ex) { selectString(ex.id); return; }
+  const st = {id: uid(), a, b, color: lastYarn, label: ''};
+  B.strings.push(st); commit(); selectString(st.id); mmDirty();
+}
+function stringTool() {
+  if (linking) { cancelLink(); return; }
+  const ids = [...sel];
+  if (ids.length >= 2) {
+    let n = 0;
+    for (let i = 1; i < ids.length; i++) {
+      const a = ids[i - 1], b = ids[i];
+      if (!B.strings.some(s => (s.a === a && s.b === b) || (s.a === b && s.b === a))) { B.strings.push({id: uid(), a, b, color: lastYarn, label: ''}); n++; }
+    }
+    commit(); sched(); mmDirty();
+    toast(n ? `Tied ${n} string${n > 1 ? 's' : ''}.` : 'Those are already tied together.');
+    return;
+  }
+  if (ids.length === 1) { linking = {from: ids[0], drag: false}; vp.classList.add('linking'); sched(); toast('Now click the item to tie it to. Esc cancels.'); return; }
+  toast('Drag from one pin onto another item, or select an item first.');
+}
+function cancelLink() { linking = null; markTarget(null); vp.classList.remove('linking'); sched(); }
+let tgtEl = null;
+function markTarget(id) {
+  const el = id ? els.get(id) : null;
+  if (el === tgtEl) return;
+  tgtEl?.classList.remove('tgt'); tgtEl = el; el?.classList.add('tgt');
+}
+function del() {
+  if (selStr) { B.strings = B.strings.filter(s => s.id !== selStr); selStr = null; commit(); renderAll(); return; }
+  if (!sel.size) return;
+  B.items = B.items.filter(i => !sel.has(i.id));
+  B.strings = B.strings.filter(s => !sel.has(s.a) && !sel.has(s.b));
+  sel.clear(); commit(); renderAll();
+}
+function duplicate() {
+  if (!sel.size) return;
+  const map = new Map(), made = [];
+  for (const id of sel) {
+    const it = byId(id); if (!it) continue;
+    const c = addItem({...structuredClone(it), id: uid(), x: it.x + 30, y: it.y + 30});
+    map.set(id, c.id); made.push(c.id);
+  }
+  for (const st of [...B.strings]) if (map.has(st.a) && map.has(st.b)) B.strings.push({...st, id: uid(), a: map.get(st.a), b: map.get(st.b)});
+  sel = new Set(made); refreshSel(); commit();
+}
+
+/* ---------- editing text ---------- */
+function makeEditable(t) {
+  try { t.contentEditable = 'plaintext-only'; } catch {}
+  if (t.contentEditable !== 'plaintext-only') t.contentEditable = 'true';
+  t.focus();
+}
+function startEdit(it, field, selector, fresh = false) {
+  finishEdit();
+  const el = els.get(it.id), t = el?.querySelector(selector); if (!t) return;
+  if (field === 'title' && !it.title) t.textContent = '';
+  el.classList.add('editing');
+  editing = {id: it.id, field, t, fresh};
+  makeEditable(t);
+  const r = document.createRange(); r.selectNodeContents(t); if (field === 'text') r.collapse(false);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  t.addEventListener('blur', finishEdit, {once: true});
+  if (it.type === 'note') t.addEventListener('input', onNoteInput);
+  sched();
+}
+function onNoteInput() { const it = editing && byId(editing.id); if (it) fit(it); }
+function editLabel(sid) {
+  finishEdit(); if (!sid) return;
+  selectString(sid); editing = {sid, t: null}; draw();
+  const t = tagEls.get(sid); if (!t) { editing = null; return; }
+  editing.t = t; makeEditable(t);
+  const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  t.addEventListener('blur', finishEdit, {once: true});
+}
+function finishEdit() {
+  if (!editing) return;
+  const {id, sid, field, t, fresh} = editing; editing = null;
+  if (!t) return;
+  t.contentEditable = 'false'; t.removeEventListener('input', onNoteInput);
+  getSelection().removeAllRanges();
+  const val = t.innerText.replace(/ /g, ' ').replace(/\n+$/, '');
+  if (sid) { const st = B.strings.find(s => s.id === sid); if (st) st.label = val.trim().slice(0, 120); commit(); sched(); return; }
+  const it = byId(id); if (!it) return;
+  els.get(id)?.classList.remove('editing');
+  if (fresh && it.type === 'note' && !val.trim()) { B.items = B.items.filter(i => i !== it); sel.delete(id); renderAll(); return; }
+  it[field] = field === 'text' ? val : val.trim();
+  if (it.type === 'link') build(it); else if (it.type === 'note') fit(it);
+  commit(); mmDirty(); sched();
+}
+
+/* ---------- pointer input ---------- */
+function begin(type, e, extra = {}) { G = {type, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, ...extra}; }
+vp.addEventListener('pointerenter', () => { mouse.over = true; });
+vp.addEventListener('pointerleave', () => { mouse.over = false; });
+vp.addEventListener('pointerdown', e => {
+  closePops();
+  ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  mouse.x = e.clientX; mouse.y = e.clientY; mouse.over = true;
+  if (ptrs.size === 2) {
+    if (G?.type === 'move' && G.moved) commit();
+    G = null;
+    const [p, q] = [...ptrs.values()];
+    pinch = {d: Math.hypot(p.x - q.x, p.y - q.y) || 1, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2, v: {...B.view}};
+    return;
+  }
+  if (ptrs.size > 2 || e.button === 2) return;
+  const t = e.target;
+  if (t.closest(editableSel) || t.closest('a')) return;
+  const itemEl = t.closest('.it'), pinEl = t.closest('.pin'), strEl = t.closest('.str'), tagEl = t.closest('.tag');
+  if (linking && !linking.drag) {
+    const id = pinEl?.dataset.id || itemEl?.dataset.id;
+    if (id && id !== linking.from) { const from = linking.from; cancelLink(); connect(from, id); } else cancelLink();
+    e.preventDefault(); return;
+  }
+  if (editing) finishEdit();
+  if (e.button === 1 || space) { e.preventDefault(); begin('pan', e, {vx: B.view.x, vy: B.view.y}); return; }
+  if (pinEl) {
+    e.preventDefault();
+    linking = {from: pinEl.dataset.id, drag: true, to: null}; vp.classList.add('linking');
+    begin('link', e); sched(); return;
+  }
+  if (strEl || tagEl) { selectString(strEl ? strEl.dataset.id : tagEl.dataset.sid); return; }
+  if (itemEl) {
+    const id = itemEl.dataset.id, it = byId(id); if (!it) return;
+    selStr = null;
+    let toggle = false;
+    if (e.shiftKey || e.metaKey || e.ctrlKey) { if (sel.has(id)) toggle = true; else sel.add(id); }
+    else if (!sel.has(id)) sel = new Set([id]);
+    const resize = t.classList.contains('rs');
+    if (resize) sel = new Set([id]);
+    for (const sid of sel) { const s = byId(sid); if (s && s.z !== B.z) { s.z = ++B.z; place(s); } }
+    refreshSel();
+    if (resize) begin('resize', e, {id, w: it.w, h: it.h});
+    else begin('move', e, {id, toggle, orig: [...sel].map(i => { const s = byId(i); return {id: i, x: s.x, y: s.y}; })});
+    return;
+  }
+  if (e.shiftKey) { begin('marquee', e, {base: new Set(sel)}); return; }
+  begin('pan', e, {vx: B.view.x, vy: B.view.y});
+});
+addEventListener('pointermove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pinch) {
+    if (ptrs.size < 2) return;
+    const [p, q] = [...ptrs.values()], v = pinch.v;
+    const ns = clamp(v.s * Math.hypot(p.x - q.x, p.y - q.y) / pinch.d, MIN, MAX);
+    const wx = (pinch.mx - v.x) / v.s, wy = (pinch.my - v.y) / v.s, mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2;
+    B.view = {s: ns, x: mx - wx * ns, y: my - wy * ns}; applyView(); return;
+  }
+  if (linking) {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const id = (el?.closest('.pin') || el?.closest('.it'))?.dataset.id;
+    linking.to = id && id !== linking.from ? id : null; markTarget(linking.to); sched();
+  }
+  if (!G || e.pointerId !== G.pid) return;
+  const dx = e.clientX - G.sx, dy = e.clientY - G.sy, s = B.view.s;
+  if (!G.moved) {
+    if (Math.hypot(dx, dy) < 4) return;
+    G.moved = true;
+    if (G.type === 'pan') vp.classList.add('panning');
+    if (G.type === 'move') for (const o of G.orig) els.get(o.id)?.classList.add('drag');
+    sb.style.display = 'none';
+  }
+  if (G.type === 'pan') { B.view.x = G.vx + dx; B.view.y = G.vy + dy; applyView(); }
+  else if (G.type === 'move') {
+    for (const o of G.orig) { const it = byId(o.id); if (!it) continue; it.x = Math.round(o.x + dx / s); it.y = Math.round(o.y + dy / s); place(it); }
+    sched(); mmDirty();
+  } else if (G.type === 'resize') {
+    const it = byId(G.id); if (!it) return;
+    it.w = Math.round(Math.max(MINW[it.type], G.w + dx / s));
+    if (it.type === 'note') it.h = Math.round(Math.max(90, G.h + dy / s));
+    else if (it.type === 'photo') it.h = photoH(it.w, it.ar);
+    place(it);
+    if (it.type === 'note') fit(it); else if (it.type === 'link') measure(it);
+    sched(); mmDirty();
+  } else if (G.type === 'marquee') {
+    const x0 = Math.min(G.sx, e.clientX), y0 = Math.min(G.sy, e.clientY), x1 = Math.max(G.sx, e.clientX), y1 = Math.max(G.sy, e.clientY);
+    Object.assign(mq.style, {display: 'block', left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px'});
+    const a = toWorld(x0, y0), b = toWorld(x1, y1);
+    sel = new Set(G.base);
+    for (const it of B.items) if (it.x < b.x && it.x + it.w > a.x && it.y < b.y && it.y + it.h > a.y) sel.add(it.id);
+    for (const [id, el] of els) el.classList.toggle('sel', sel.has(id));
+  }
+});
+function up(e) {
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (ptrs.size < 2) { pinch = null; saveView(); sched(); } return; }
+  if (!G || e.pointerId !== G.pid) return;
+  const g = G; G = null;
+  vp.classList.remove('panning');
+  if (g.type === 'pan') { if (g.moved) saveView(); else clearSel(); }
+  else if (g.type === 'move') {
+    for (const o of g.orig) els.get(o.id)?.classList.remove('drag');
+    if (g.moved) commit(); else if (g.toggle) { sel.delete(g.id); refreshSel(); }
+  } else if (g.type === 'resize') commit();
+  else if (g.type === 'marquee') { mq.style.display = 'none'; refreshSel(); }
+  else if (g.type === 'link' && linking) {
+    if (linking.to) { const {from, to} = linking; cancelLink(); connect(from, to); }
+    else if (!g.moved) { linking.drag = false; toast('Now click the item to tie it to. Esc cancels.'); }
+    else cancelLink();
+  }
+  sched();
+}
+addEventListener('pointerup', up);
+addEventListener('pointercancel', up);
+vp.addEventListener('dblclick', e => {
+  const t = e.target;
+  if (t.closest(editableSel) || t.closest('a') || t.closest('.pin')) return;
+  const tag = t.closest('.tag'), str = t.closest('.str');
+  if (tag || str) { editLabel(tag ? tag.dataset.sid : str.dataset.id); return; }
+  const el = t.closest('.it');
+  if (!el) { const p = toWorld(e.clientX, e.clientY); addNote(p.x, p.y); return; }
+  editItem(byId(el.dataset.id));
+});
+function editItem(it) {
+  if (!it) return;
+  if (it.type === 'note') startEdit(it, 'text', '.tx');
+  else if (it.type === 'photo') startEdit(it, 'caption', '.cap');
+  else startEdit(it, 'title', '.tt');
+}
+vp.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.ctrlKey || e.metaKey || wheelZoom || e.deltaMode === 1) {
+    const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    zoomAt(e.clientX, e.clientY, Math.exp(-d * (e.ctrlKey && Math.abs(d) < 50 ? .011 : .0022)));
+  } else { B.view.x -= e.deltaX; B.view.y -= e.deltaY; applyView(); saveView(); }
+}, {passive: false});
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, {passive: false});
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- keyboard ---------- */
+let nudgeT = 0;
+document.addEventListener('keydown', e => {
+  if (editing) {
+    if (e.key === 'Escape' || (e.key === 'Enter' && (editing.field !== 'text' || e.metaKey || e.ctrlKey))) { e.preventDefault(); editing.t.blur(); }
+    return;
+  }
+  if (document.querySelector('.dlg.open')) { if (e.key === 'Escape') closeDlgs(); return; }
+  const tg = e.target.tagName;
+  if (tg === 'INPUT' || tg === 'TEXTAREA' || e.target.isContentEditable) return;
+  if (e.key === 'Escape' && (!boardsEl.hidden || !acctMenu.hidden)) { closePops(); return; }
+  if (!boardId) return;
+  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && k === 'y') { e.preventDefault(); redo(); return; }
+  if (mod && k === 'a') { e.preventDefault(); sel = new Set(B.items.map(i => i.id)); selStr = null; refreshSel(); return; }
+  if (mod && k === 'd') { e.preventDefault(); duplicate(); return; }
+  if ((mod && (k === 'f' || k === 'k')) || (!mod && k === '/')) { e.preventDefault(); $('#q').focus(); $('#q').select(); return; }
+  if (mod || e.altKey) return;
+  if (k === ' ') { e.preventDefault(); if (!space) { space = true; vp.classList.add('space'); } return; }
+  if (k === 'escape') { if (linking) cancelLink(); else clearSel(); return; }
+  if (k === 'backspace' || k === 'delete') { e.preventDefault(); del(); return; }
+  if (k === 'enter') { e.preventDefault(); if (selStr) editLabel(selStr); else if (sel.size === 1) editItem(byId([...sel][0])); return; }
+  if (k.startsWith('arrow')) {
+    e.preventDefault();
+    const step = e.shiftKey ? 20 : 2, dx = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, dy = k === 'arrowup' ? -1 : k === 'arrowdown' ? 1 : 0;
+    if (sel.size) { for (const id of sel) { const it = byId(id); it.x += dx * step; it.y += dy * step; place(it); } sched(); mmDirty(); clearTimeout(nudgeT); nudgeT = setTimeout(commit, 400); }
+    else { B.view.x -= dx * 120; B.view.y -= dy * 120; applyView(); saveView(); }
+    return;
+  }
+  const at = mouseWorld();
+  const acts = {
+    n: () => addNote(at.x, at.y), l: openLink, p: () => $('#fileIn').click(), s: stringTool, b: toggleBoards,
+    f: () => fitTo(sel.size ? [...sel] : null), 0: () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / B.view.s),
+    '=': () => zoomAt(innerWidth / 2, innerHeight / 2, 1.25), '+': () => zoomAt(innerWidth / 2, innerHeight / 2, 1.25), '-': () => zoomAt(innerWidth / 2, innerHeight / 2, .8),
+  };
+  if (acts[k]) { e.preventDefault(); acts[k](); }
+});
+document.addEventListener('keyup', e => { if (e.key === ' ') { space = false; vp.classList.remove('space'); } });
+addEventListener('blur', () => { space = false; vp.classList.remove('space'); });
+
+/* ---------- paste + drop ---------- */
+document.addEventListener('paste', e => {
+  if (editing || !boardId || document.querySelector('.dlg.open')) return;
+  const t = e.target;
+  if (t.closest?.('input,textarea') || t.isContentEditable) return;
+  const dt = e.clipboardData; if (!dt) return;
+  const at = mouseWorld(), files = [...dt.files].filter(f => f.type.startsWith('image/'));
+  const one = sel.size === 1 ? byId([...sel][0]) : null, link = one?.type === 'link' ? one : null;
+  if (files.length) { e.preventDefault(); addFiles(files, at, link); return; }
+  const text = (dt.getData('text/plain') || '').trim();
+  if (!text) return;
+  e.preventDefault();
+  const found = extractUrls(text);
+  if (found) addLinks(found, at); else addNote(at.x, at.y, text.slice(0, 5000));
+});
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => e.preventDefault());
+vp.addEventListener('dragover', e => {
+  e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+  const card = e.target.closest?.('.it.link'); markTarget(card ? card.dataset.id : null);
+});
+vp.addEventListener('dragleave', e => { if (!vp.contains(e.relatedTarget)) markTarget(null); });
+vp.addEventListener('drop', e => {
+  e.preventDefault(); markTarget(null);
+  if (!boardId) return;
+  const at = toWorld(e.clientX, e.clientY), dt = e.dataTransfer;
+  const card = e.target.closest?.('.it.link'), link = card ? byId(card.dataset.id) : null;
+  if (dt.files?.length) { addFiles(dt.files, at, link); return; }
+  const html = dt.getData('text/html') || '';
+  const uri = (dt.getData('text/uri-list') || '').split(/\r?\n/).find(l => l && !l.startsWith('#'));
+  const text = (dt.getData('text/plain') || '').trim();
+  const m = html.match(/<img[^>]+src=["']([^"']+)["']/i), img = m ? m[1].replace(/&amp;/g, '&') : '';
+  if (img && /^https?:/i.test(img) && (link || !/<a\s/i.test(html))) { addRemoteImage(img, at, link); return; }
+  const found = uri ? [uri.trim()] : extractUrls(text);
+  if (found) addLinks(found, at); else if (text) addNote(at.x, at.y, text.slice(0, 5000));
+});
+$('#fileIn').addEventListener('change', e => { const at = centerWorld(); addFiles(e.target.files, at); e.target.value = ''; });
+
+/* ---------- minimap ---------- */
+const mm = $('#mm'), mctx = mm.getContext('2d');
+let mmQ = false, mmFrozen = null;
+function mmDirty() { if (!mmQ) { mmQ = true; requestAnimationFrame(drawMM); } }
+function mmBounds() {
+  const a = toWorld(0, 0), b = toWorld(innerWidth, innerHeight);
+  let x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y;
+  for (const it of B.items) { x0 = Math.min(x0, it.x); y0 = Math.min(y0, it.y); x1 = Math.max(x1, it.x + it.w); y1 = Math.max(y1, it.y + it.h); }
+  const pad = Math.max(x1 - x0, y1 - y0) * .05; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const W = mm.clientWidth, H = mm.clientHeight, k = Math.min(W / (x1 - x0), H / (y1 - y0));
+  return {k, ox: (W - (x1 - x0) * k) / 2 - x0 * k, oy: (H - (y1 - y0) * k) / 2 - y0 * k};
+}
+function drawMM() {
+  mmQ = false; if (!mm.offsetParent) return;
+  const dpr = devicePixelRatio || 1, W = mm.clientWidth, H = mm.clientHeight;
+  if (mm.width !== Math.round(W * dpr)) { mm.width = Math.round(W * dpr); mm.height = Math.round(H * dpr); }
+  const m = mmFrozen || mmBounds(), idx = new Map(B.items.map(i => [i.id, i]));
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0); mctx.clearRect(0, 0, W, H);
+  for (const it of B.items) {
+    mctx.fillStyle = it.type === 'note' ? NOTE[it.color] || NOTE.yellow : '#fbf9f2';
+    mctx.fillRect(m.ox + it.x * m.k, m.oy + it.y * m.k, Math.max(2, it.w * m.k), Math.max(2, it.h * m.k));
+  }
+  mctx.lineWidth = 1.2; mctx.strokeStyle = 'rgba(193,18,31,.95)'; mctx.beginPath();
+  for (const st of B.strings) {
+    const a = idx.get(st.a), b = idx.get(st.b); if (!a || !b) continue;
+    const p = pinPos(a), q = pinPos(b);
+    mctx.moveTo(m.ox + p.x * m.k, m.oy + p.y * m.k); mctx.lineTo(m.ox + q.x * m.k, m.oy + q.y * m.k);
+  }
+  mctx.stroke();
+  const a = toWorld(0, 0), b = toWorld(innerWidth, innerHeight);
+  mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5;
+  mctx.strokeRect(m.ox + a.x * m.k, m.oy + a.y * m.k, (b.x - a.x) * m.k, (b.y - a.y) * m.k);
+}
+mm.addEventListener('pointerdown', e => {
+  e.preventDefault(); cancelAnimationFrame(flyRaf); closePops();
+  mmFrozen = mmBounds();
+  const go = ev => {
+    const r = mm.getBoundingClientRect(), wx = (ev.clientX - r.left - mmFrozen.ox) / mmFrozen.k, wy = (ev.clientY - r.top - mmFrozen.oy) / mmFrozen.k;
+    B.view.x = innerWidth / 2 - wx * B.view.s; B.view.y = innerHeight / 2 - wy * B.view.s; applyView();
+  };
+  go(e); mm.setPointerCapture(e.pointerId);
+  mm.onpointermove = go;
+  mm.onpointerup = mm.onpointercancel = () => { mm.onpointermove = mm.onpointerup = null; mmFrozen = null; saveView(); mmDirty(); };
+});
+
+/* ---------- search ---------- */
+const q = $('#q'), res = $('#res');
+let hits = [], hi = 0;
+const label = it => it.type === 'note' ? it.text : it.type === 'link' ? (it.title || it.url) : (it.caption || 'Photo without a caption');
+function runSearch() {
+  const s = q.value.trim().toLowerCase();
+  if (!s) { res.style.display = 'none'; hits = []; return; }
+  hits = B.items.filter(it => [it.text, it.title, it.desc, it.url, it.caption, it.site].some(v => v && v.toLowerCase().includes(s))).slice(0, 8);
+  hi = 0; paintRes();
+}
+function paintRes() {
+  res.innerHTML = hits.length ? hits.map((it, i) => `<button data-i="${i}" class="${i === hi ? 'on' : ''}"><small>${{note: 'Note', link: 'Link', photo: 'Photo'}[it.type]}</small>${esc(String(label(it)).replace(/\s+/g, ' ').slice(0, 80))}</button>`).join('') : '<p>Nothing on this board matches.</p>';
+  res.style.display = 'block';
+}
+function goTo(it) {
+  if (!it) return;
+  sel = new Set([it.id]); selStr = null; refreshSel();
+  const s = clamp(Math.min(innerWidth / (it.w + 420), innerHeight / (it.h + 360)), .5, 1.3);
+  flyTo({s, x: innerWidth / 2 - (it.x + it.w / 2) * s, y: innerHeight / 2 - (it.y + it.h / 2) * s});
+}
+q.addEventListener('input', runSearch);
+q.addEventListener('focus', () => { closePops(); runSearch(); });
+q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (hits.length) { hi = (hi + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; paintRes(); } }
+  else if (e.key === 'Enter') { e.preventDefault(); goTo(hits[hi]); }
+  else if (e.key === 'Escape') { q.value = ''; runSearch(); q.blur(); }
+});
+q.addEventListener('blur', () => setTimeout(() => { res.style.display = 'none'; }, 160));
+res.addEventListener('pointerdown', e => e.preventDefault());
+res.addEventListener('click', e => { const b = e.target.closest('button'); if (b) goTo(hits[+b.dataset.i]); });
+
+/* ---------- boards ---------- */
+const setTitle = () => { $('#bTitle').textContent = boardTitle || 'Corkboard'; document.title = boardTitle ? `${boardTitle} · Corkboard` : 'Corkboard'; };
+const lastKey = () => 'corkboard.last.' + (store?.user()?.email || 'local');
+function ago(ms) {
+  const s = (Date.now() - ms) / 1000;
+  if (!ms || s < 60) return 'just now';
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  if (s < 172800) return 'yesterday';
+  const d = new Date(ms);
+  return d.toLocaleDateString(undefined, {month: 'short', day: 'numeric', ...(d.getFullYear() !== new Date().getFullYear() && {year: 'numeric'})});
+}
+function drawSketch(cv, b) {
+  const dpr = devicePixelRatio || 1, W = 92, H = 60;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  g.fillStyle = '#b98352'; g.fillRect(0, 0, W, H);
+  const sk = b.sketch || []; if (!sk.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y, w, h] of sk) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y + h); }
+  const pad = 6, k = Math.min((W - pad * 2) / (x1 - x0 || 1), (H - pad * 2) / (y1 - y0 || 1), .25);
+  const ox = (W - (x1 - x0) * k) / 2 - x0 * k, oy = (H - (y1 - y0) * k) / 2 - y0 * k;
+  for (const [x, y, w, h, c] of sk) { g.fillStyle = NOTE[c] || '#fbf9f2'; g.fillRect(ox + x * k, oy + y * k, Math.max(2, w * k), Math.max(2, h * k)); }
+  g.strokeStyle = 'rgba(193,18,31,.95)'; g.lineWidth = 1; g.beginPath();
+  for (const [ai, bi] of b.lines || []) {
+    const a = sk[ai], c = sk[bi]; if (!a || !c) continue;
+    g.moveTo(ox + (a[0] + a[2] / 2) * k, oy + (a[1] + 10) * k); g.lineTo(ox + (c[0] + c[2] / 2) * k, oy + (c[1] + 10) * k);
+  }
+  g.stroke();
+}
+const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+function paintBoards() {
+  const s = bq.value.trim().toLowerCase();
+  const list = boardList.map(b => b.id === boardId ? {...b, title: boardTitle, ...summarize(B)} : b).filter(b => !s || b.title.toLowerCase().includes(s));
+  blist.innerHTML = list.length ? list.map(b => `<div class="brow${b.id === boardId ? ' on' : ''}" data-id="${esc(b.id)}"><canvas aria-hidden="true"></canvas>` +
+    `<button class="bopen" data-act="open"><b>${esc(b.title)}</b><small>${b.id === boardId ? 'Open now' : 'Edited ' + esc(ago(b.updated))} · ${b.count || 0} item${b.count === 1 ? '' : 's'}</small></button>` +
+    `<button class="bic" data-act="rename" aria-label="Rename ${esc(b.title)}" title="Rename">${PENCIL}</button><button class="bic" data-act="delete" aria-label="Delete ${esc(b.title)}" title="Delete">${TRASH}</button></div>`).join('')
+    : `<p class="fine">${boardList.length ? 'No boards match.' : 'No boards yet.'}</p>`;
+  blist.querySelectorAll('.brow').forEach(row => drawSketch(row.querySelector('canvas'), list.find(b => b.id === row.dataset.id)));
+}
+async function refreshBoards() { try { boardList = await store.listBoards(); } catch (e) { if (e.code === 'signin') showGate(); } if (!boardsEl.hidden) paintBoards(); }
+function toggleBoards() { if (boardsEl.hidden) openBoards(); else closePops(); }
+function openBoards() {
+  if (!store) return;
+  acctMenu.hidden = true; boardsEl.hidden = false; bq.value = ''; paintBoards(); refreshBoards();
+  if (matchMedia('(pointer: fine)').matches) setTimeout(() => bq.focus(), 0);
+}
+function closePops() { boardsEl.hidden = true; acctMenu.hidden = true; }
+$('#boardBtn').onclick = toggleBoards;
+bq.addEventListener('input', paintBoards);
+bq.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closePops(); bq.blur(); }
+  if (e.key === 'Enter') { const first = blist.querySelector('.brow'); if (first) { closePops(); openBoard(first.dataset.id); } }
+});
+blist.addEventListener('click', e => {
+  const b = e.target.closest('button'), row = e.target.closest('.brow'); if (!b || !row) return;
+  const id = row.dataset.id, info = boardList.find(x => x.id === id);
+  if (b.dataset.act === 'open') { closePops(); if (id !== boardId) openBoard(id); }
+  else if (b.dataset.act === 'rename') askName(id, id === boardId ? boardTitle : info?.title, false);
+  else if (b.dataset.act === 'delete') askDelete(id);
+});
+$('#newBoard').onclick = newBoard;
+async function newBoard() {
+  let b;
+  try { b = await store.createBoard('Untitled board'); } catch (e) { if (e.code === 'signin') showGate(); else toast("Couldn't make a new board."); return; }
+  boardList.unshift(b); closePops();
+  if (await openBoard(b.id)) askName(b.id, '', true);
+}
+let nameId = null;
+function askName(id, current, isNew) {
+  nameId = id;
+  $('#nameH').textContent = isNew ? 'Name your new board' : 'Rename board';
+  const i = $('#nameIn'); i.value = current && current !== 'Untitled board' ? current : '';
+  openDlg('dlgName'); setTimeout(() => { i.focus(); i.select(); }, 0);
+}
+$('#nameForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = nameId, title = $('#nameIn').value.replace(/\s+/g, ' ').trim().slice(0, 120) || 'Untitled board';
+  closeDlgs(); if (!id) return;
+  try { await store.renameBoard(id, title); } catch (err) { if (err.code === 'signin') showGate(); else toast("Couldn't rename that board."); return; }
+  const b = boardList.find(x => x.id === id); if (b) b.title = title;
+  if (id === boardId) { boardTitle = title; setTitle(); }
+  if (!boardsEl.hidden) paintBoards();
+});
+let delId = null;
+function askDelete(id) {
+  delId = id;
+  const title = id === boardId ? boardTitle : boardList.find(x => x.id === id)?.title || 'This board';
+  $('#delMsg').textContent = `“${title}” will be removed along with everything pinned on it.`;
+  openDlg('dlgDel');
+}
+$('#delGo').onclick = async () => {
+  const id = delId; closeDlgs(); if (!id) return;
+  const wasOpen = id === boardId;
+  if (wasOpen) { clearTimeout(saveT); saveT = 0; if (saveP) await saveP; dirty = false; boardId = null; }
+  try { await store.deleteBoard(id); }
+  catch (e) { if (wasOpen) await openBoard(id); if (e.code === 'signin') showGate(); else toast("Couldn't delete that board."); return; }
+  boardList = boardList.filter(b => b.id !== id);
+  if (wasOpen) {
+    let next = boardList[0];
+    if (!next) { try { next = await store.createBoard('My first board'); boardList = [next]; } catch { toast("Couldn't make a new board."); return; } }
+    await openBoard(next.id);
+  }
+  if (!boardsEl.hidden) paintBoards();
+  toast('Board deleted.');
+};
+let opening = 0;
+async function openBoard(id, replace = false) {
+  const ticket = ++opening;
+  finishEdit(); if (linking) cancelLink();
+  await flushNow();
+  let d;
+  try { d = await store.getBoard(id); }
+  catch (e) { if (ticket === opening) { if (e.code === 'signin') showGate(); else toast("Couldn't open that board."); } return false; }
+  if (ticket !== opening) return false;
+  await store.resolve(collectRefs(Array.isArray(d.items) ? d.items : [])).catch(() => {});
+  if (ticket !== opening) return false;
+  cancelAnimationFrame(flyRaf); G = null; pinch = null; clearTimeout(saveT); saveT = 0;
+  sel = new Set(); selStr = null; U.length = 0; R.length = 0; conflicted = false; dirty = false; inflight.clear(); triedRefs.clear();
+  for (const m of [els, pinEls, strEls, tagEls]) { for (const el of m.values()) el.remove(); m.clear(); }
+  q.value = ''; res.style.display = 'none';
+  boardId = id; boardTitle = d.title || 'Untitled board'; rev = +d.rev || 0;
+  B = normalize(d);
+  const hadView = !!B.view;
+  if (!hadView) B.view = {x: innerWidth / 2, y: innerHeight / 2, s: 1};
+  lastS = 0; renderAll(); applyView();
+  if (!hadView) fitTo(null, false, 1);
+  last = snap(); updUR(); status('Saved'); setTitle();
+  const h = '#b-' + id;
+  if (location.hash !== h) { if (replace) history.replaceState(null, '', location.pathname + location.search + h); else location.hash = h; }
+  try { localStorage.setItem(lastKey(), id); } catch {}
+  document.fonts?.ready.then(() => { if (boardId !== id) return; for (const it of B.items) { if (it.type === 'note') fit(it); else if (it.type === 'link') measure(it); } sched(); mmDirty(); });
+  return true;
+}
+addEventListener('hashchange', () => { const m = location.hash.match(HASH_RE); if (m && store && m[1] !== boardId) openBoard(m[1]); });
+function normalize(d) {
+  const num = (v, f) => Number.isFinite(+v) ? +v : f;
+  const items = (Array.isArray(d?.items) ? d.items : []).filter(i => i && typeof i.id === 'string' && ['note', 'link', 'photo'].includes(i.type)).map(i => ({
+    ...i, x: num(i.x, 0), y: num(i.y, 0), w: num(i.w, 210), h: num(i.h, 190), r: num(i.r, 0), z: num(i.z, 1), pin: num(i.pin, 0),
+  }));
+  const ids = new Set(items.map(i => i.id));
+  const strings = (Array.isArray(d?.strings) ? d.strings : []).filter(s => s && ids.has(s.a) && ids.has(s.b)).map(s => ({id: String(s.id || uid()), a: s.a, b: s.b, color: YARN[s.color] ? s.color : 'red', label: String(s.label || '')}));
+  const v = d?.view && Number.isFinite(+d.view.s) ? {x: num(d.view.x, 0), y: num(d.view.y, 0), s: clamp(+d.view.s, MIN, MAX)} : null;
+  if (NOTE[d?.lastColor]) lastColor = d.lastColor;
+  if (YARN[d?.lastYarn]) lastYarn = d.lastYarn;
+  return {items, strings, view: v, z: Math.max(num(d?.z, 1), ...items.map(i => i.z), 1)};
+}
+
+/* ---------- sign-in + account ---------- */
+function showGate(msg) {
+  const g = $('#gate');
+  if (!store || store.kind !== 'supabase') return;
+  g.classList.add('open'); status('Signed out', 'err');
+  const err = $('#gErr'); err.hidden = !msg; err.textContent = msg || '';
+}
+$('#gSignIn').onclick = async () => {
+  $('#gErr').hidden = true;
+  try { await store.signIn(); } catch (e) { $('#gErr').hidden = false; $('#gErr').textContent = e.message || "Couldn't start the Google sign-in."; }
+};
+function showAccount() {
+  const u = store?.user(), btn = $('#acct');
+  btn.hidden = !u; if (!u) return;
+  const pic = $('#acctPic'), ini = $('#acctIni');
+  if (/^https:\/\//.test(u.picture || '')) { pic.src = u.picture; pic.hidden = false; ini.hidden = true; } else { pic.hidden = true; ini.hidden = false; ini.textContent = (u.name || u.email || '?')[0].toUpperCase(); }
+  $('#acctName').textContent = (u.name || u.email).split(' ')[0];
+  $('#acctFull').textContent = u.name || ''; $('#acctEmail').textContent = u.email || '';
+  btn.setAttribute('aria-label', `Signed in as ${u.email}`);
+}
+$('#acct').onclick = () => { const was = acctMenu.hidden; closePops(); acctMenu.hidden = !was; };
+$('#signOut').onclick = async () => {
+  await flushNow();
+  try { await store.signOut(); } catch {}
+  location.replace(location.pathname);
+};
+
+/* ---------- dialogs, tray, misc ---------- */
+let toastT = 0;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function openDlg(id) { $('#' + id).classList.add('open'); }
+function closeDlgs() { document.querySelectorAll('.dlg.open:not(.gate)').forEach(d => d.classList.remove('open')); }
+document.querySelectorAll('.dlg:not(.gate)').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) closeDlgs(); }));
+function openLink() { if (!boardId) return; openDlg('dlgLink'); const i = $('#linkIn'); i.value = ''; setTimeout(() => i.focus(), 0); }
+$('#linkForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('#linkIn').value.trim(); if (!v) return;
+  const found = extractUrls(v) || (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(v) ? ['https://' + v] : null);
+  if (!found) { toast("That doesn't look like a link."); return; }
+  closeDlgs(); addLinks(found, centerWorld());
+});
+$('#bNote').onclick = () => { const p = centerWorld(); addNote(p.x, p.y); };
+$('#bLink').onclick = openLink;
+$('#bPhoto').onclick = () => { if (boardId) $('#fileIn').click(); };
+$('#bString').onclick = stringTool;
+$('#bUndo').onclick = undo;
+$('#bRedo').onclick = redo;
+$('#bFit').onclick = () => fitTo(sel.size ? [...sel] : null);
+$('#zIn').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1.25);
+$('#zOut').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, .8);
+$('#zl').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / B.view.s);
+$('#helpBtn').onclick = () => { closePops(); openDlg('dlgHelp'); };
+$('#reloadBtn').onclick = () => location.reload();
+$('#wheelZoom').checked = wheelZoom;
+$('#wheelZoom').onchange = e => { wheelZoom = e.target.checked; try { localStorage.setItem('corkboard.wheelZoom', wheelZoom ? '1' : '0'); } catch {} };
+let clearArm = 0;
+$('#clearBtn').onclick = e => {
+  const b = e.currentTarget;
+  if (!boardId) return;
+  if (!clearArm) { b.textContent = 'Click again to clear everything'; clearArm = setTimeout(() => { clearArm = 0; b.textContent = 'Clear this board'; }, 3500); return; }
+  clearTimeout(clearArm); clearArm = 0; b.textContent = 'Clear this board';
+  B.items = []; B.strings = [];
+  commit(); renderAll(); closeDlgs(); flyTo({x: innerWidth / 2, y: innerHeight / 2, s: 1});
+  toast('Board cleared. ⌘Z brings it back.');
+};
+addEventListener('resize', () => { applyView(); sched(); });
+
+/* ---------- where boards are kept ---------- */
+const fail = (code, message) => Object.assign(new Error(message || code), {code});
+
+// The local test server (python3 server.py): boards and pictures in its data folder.
+function localStore() {
+  async function call(path, opts = {}) {
+    const r = await fetch(path, opts);
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 409) throw fail('conflict');
+    if (r.status === 404) throw fail('gone');
+    if (!r.ok) throw fail('error', d.error || `error ${r.status}`);
+    return d;
+  }
+  const jsonOpts = (method, body) => ({method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const sum = b => ({...b, updated: (b.updated || 0) * 1000});
+  return {
+    kind: 'local',
+    async init() { const d = await call('/api/ping'); if (d.version !== 2) throw fail('old', 'The running server is an older version. Restart it.'); },
+    user: () => null,
+    listBoards: async () => (await call('/api/boards')).boards.map(sum),
+    createBoard: async title => sum(await call('/api/boards', jsonOpts('POST', {title}))),
+    getBoard: id => call('/api/boards/' + encodeURIComponent(id)),
+    saveBoard: (id, base, data) => call('/api/boards/' + encodeURIComponent(id), jsonOpts('PUT', {...data, base})),
+    renameBoard: (id, title) => call(`/api/boards/${encodeURIComponent(id)}/rename`, jsonOpts('POST', {title})),
+    deleteBoard: id => call('/api/boards/' + encodeURIComponent(id), {method: 'DELETE'}),
+    upload: async blob => (await call('/api/upload', {method: 'POST', headers: {'Content-Type': blob.type || 'application/octet-stream'}, body: blob})).url,
+    resolve: async () => {},
+    preview: url => call('/api/preview?url=' + encodeURIComponent(url)),
+    grabImage: async url => (await call('/api/image?url=' + encodeURIComponent(url))).url,
+    beacon: (id, body) => navigator.sendBeacon('/api/boards/' + encodeURIComponent(id), new Blob([JSON.stringify(body)], {type: 'application/json'})),
+  };
+}
+
+// The live site: Google sign-in, boards in the "boards" table, pictures in the private "corkboard" bucket.
+function supabaseStore(cfg) {
+  const BUCKET = 'corkboard', DAY = 86400;
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {auth: {flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+  let session = null;
+  const check = error => {
+    if (!error) return;
+    if (error.status === 401 || error.code === 'PGRST301' || /jwt|not authenticated/i.test(error.message || '')) throw fail('signin', error.message);
+    throw fail('error', error.message || 'Supabase error');
+  };
+  const sum = r => ({id: r.id, title: r.title, updated: Date.parse(r.updated_at) || 0, ...(r.summary || {})});
+  const EXT = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp', 'image/svg+xml': 'svg', 'image/avif': 'avif', 'image/bmp': 'bmp'};
+  async function invoke(body) {
+    const {data, error} = await sb.functions.invoke('link-preview', {body});
+    if (error) {
+      // Only send people back to sign-in when their session is really gone; a function that
+      // refuses a good sign-in (set up wrong) should not lock the board.
+      if (error.context?.status === 401) {
+        const {data: s} = await sb.auth.getSession();
+        if (!s?.session) throw fail('signin');
+        throw fail('error', 'the link-preview function refused the sign-in. Check its setup in README.md');
+      }
+      let msg = error.message;
+      try { msg = (await error.context.json()).error || msg; } catch {}
+      throw fail('error', msg);
+    }
+    return data;
+  }
+  const api = {
+    kind: 'supabase',
+    async init() {
+      const qs = new URLSearchParams(location.search);
+      const authError = qs.get('error_description') || qs.get('error');
+      const {data, error} = await sb.auth.getSession();
+      session = data?.session || null;
+      if (qs.has('code') || authError) history.replaceState(null, '', location.pathname + location.hash);
+      if (authError || (error && !session)) api.signInError = authError || error.message;
+      sb.auth.onAuthStateChange((event, s) => {
+        session = s;
+        if (event === 'SIGNED_OUT' && boardId) showGate('You were signed out. Sign in again to keep going.');
+      });
+    },
+    user() {
+      const u = session?.user; if (!u) return null;
+      const m = u.user_metadata || {};
+      return {email: u.email, name: m.full_name || m.name || u.email, picture: m.avatar_url || m.picture || ''};
+    },
+    async signIn() {
+      const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
+      if (error) throw error;
+    },
+    signOut: () => sb.auth.signOut(),
+    async listBoards() {
+      const {data, error} = await sb.from('boards').select('id,title,updated_at,summary').is('deleted_at', null).order('updated_at', {ascending: false});
+      check(error); return data.map(sum);
+    },
+    async createBoard(title) {
+      const {data, error} = await sb.from('boards').insert({title}).select('id,title,updated_at,summary').single();
+      check(error); return sum(data);
+    },
+    async getBoard(id) {
+      const {data, error} = await sb.from('boards').select('id,title,rev,data').eq('id', id).is('deleted_at', null).maybeSingle();
+      check(error); if (!data) throw fail('gone');
+      return {...(data.data || {}), id: data.id, title: data.title, rev: data.rev};
+    },
+    async saveBoard(id, base, data, summary) {
+      const {data: rows, error} = await sb.from('boards').update({data, summary, rev: base + 1}).eq('id', id).eq('rev', base).is('deleted_at', null).select('rev');
+      check(error);
+      if (rows?.length) return {rev: rows[0].rev};
+      const {data: row} = await sb.from('boards').select('rev,deleted_at').eq('id', id).maybeSingle();
+      throw fail(row && !row.deleted_at ? 'conflict' : 'gone');
+    },
+    async renameBoard(id, title) { const {error} = await sb.from('boards').update({title}).eq('id', id); check(error); },
+    async deleteBoard(id) { const {error} = await sb.from('boards').update({deleted_at: new Date().toISOString()}).eq('id', id); check(error); },
+    async upload(blob) {
+      if (!session) throw fail('signin');
+      const path = `${session.user.id}/photos/${crypto.randomUUID()}.${EXT[blob.type] || 'jpg'}`;
+      const {error} = await sb.storage.from(BUCKET).upload(path, blob, {contentType: blob.type || 'image/jpeg', cacheControl: '31536000'});
+      check(error);
+      const ref = 'sb:' + path; await api.resolve([ref]); return ref;
+    },
+    async resolve(refs) {
+      const paths = [...new Set(refs)].filter(r => typeof r === 'string' && r.startsWith('sb:') && !urls.has(r)).map(r => r.slice(3));
+      for (let i = 0; i < paths.length; i += 100) {
+        const {data, error} = await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), 7 * DAY);
+        check(error);
+        for (const d of data || []) if (d.signedUrl) urls.set('sb:' + d.path, d.signedUrl);
+      }
+    },
+    async preview(url) { const d = await invoke({url}); await api.resolve([d.img, d.icon]).catch(() => {}); return d; },
+    async grabImage(url) { const d = await invoke({url, mode: 'image'}); if (!d?.img) throw fail('error', 'No image came back.'); await api.resolve([d.img]); return d.img; },
+  };
+  return api;
+}
+
+function loadScript(src) {
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load ' + src)); document.head.appendChild(s); });
+}
+function showSetup(title, text) {
+  $('#setupH').textContent = title; $('#setupP').textContent = text;
+  openDlg('setup'); status('Not connected', 'err');
+}
+async function startApp() {
+  let list;
+  try { list = await store.listBoards(); }
+  catch (e) {
+    if (e.code === 'signin') return showGate();
+    return showSetup("Couldn't load your boards", `The database answered: ${e.message}. If you just set up Supabase, check that supabase/schema.sql ran without errors (see README.md).`);
+  }
+  if (!list.length) {
+    try { list = [await store.createBoard('My first board')]; }
+    catch (e) { return showSetup("Couldn't make your first board", `The database answered: ${e.message}.`); }
+  }
+  boardList = list;
+  const fromHash = (location.hash.match(HASH_RE) || [])[1];
+  let lastId = null; try { lastId = localStorage.getItem(lastKey()); } catch {}
+  const pick = [fromHash, lastId].find(id => id && list.some(b => b.id === id)) || list[0].id;
+  await openBoard(pick, true);
+}
+async function boot() {
+  vp.style.backgroundImage = `url(${corkTile()})`;
+  B.view = {x: innerWidth / 2, y: innerHeight / 2, s: 1}; renderAll(); applyView(); updUR();
+  const cfg = window.CORKBOARD || {};
+  const live = !!(cfg.supabaseUrl && cfg.supabaseKey);
+  $('#saveNote').textContent = live ? 'Your boards save automatically to your account, so you can open them from any browser after signing in.'
+    : 'Your boards and photos save automatically to the data folder next to server.py.';
+  try {
+    if (live) { await loadScript(SUPABASE_JS); store = supabaseStore(cfg); }
+    else store = localStore();
+    await store.init();
+  } catch (e) {
+    store = null;
+    if (live) return showSetup("Couldn't reach Supabase", `${e.message || e}. Check the address and key in config.js and your internet connection, then reload.`);
+    if (e.code === 'old') return showSetup('Restart the corkboard server', 'The server that is running is an older version. Close its Terminal window and double-click Open Corkboard.command again.');
+    return showSetup('This corkboard is not connected yet', 'To run it on your own computer, double-click Open Corkboard.command (or run python3 server.py). To put it online, fill in config.js with your Supabase project details; README.md walks through it.');
+  }
+  showAccount();
+  if (store.kind === 'supabase' && !store.user()) return showGate(store.signInError);
+  startApp();
+}
+boot();
+}
+</script>
+</body>
+</html>
