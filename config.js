@@ -7,6 +7,6 @@
 //
 // Leave them empty to use the local test server (python3 server.py) instead.
 window.CORKBOARD = {
-  supabaseUrl: "",   // e.g. "https://abcdefghijklmnop.supabase.co"
-  supabaseKey: "",   // the publishable key (starts with sb_publishable_) or the legacy anon key
+  supabaseUrl: "https://arnqmsjaooeikzihdgqo.supabase.co",   // e.g. "https://abcdefghijklmnop.supabase.co"
+  supabaseKey: "sb_publishable_G3QqBaJf6G7ivoPkpvJ6LQ_nh5VkCzI",   // the publishable key (starts with sb_publishable_) or the legacy anon key
 };
