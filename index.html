@@ -137,13 +137,13 @@ button.tape:hover{background:#2c241e}
 .zoom button{height:32px;min-width:38px;border:0;border-radius:7px;background:transparent;color:var(--cink);cursor:pointer;font-size:18px;font-weight:600}
 .zoom button:hover{background:var(--walnut2)}
 #zl{font-size:13px;font-variant-numeric:tabular-nums;min-width:56px}
-#sb{position:fixed;z-index:9;display:none;align-items:center;gap:2px;padding:4px;background:var(--walnut);border-radius:11px;box-shadow:0 8px 22px rgba(0,0,0,.35);white-space:nowrap}
-#sb button,#sb a{height:36px;padding:0 11px;border:0;background:none;color:var(--cink);border-radius:7px;font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+#sb{position:fixed;z-index:9;display:none;align-items:center;gap:2px;padding:4px;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none;background:var(--walnut);border-radius:11px;box-shadow:0 8px 22px rgba(0,0,0,.35);white-space:nowrap}
+#sb button,#sb a{flex:none;height:36px;padding:0 11px;border:0;background:none;color:var(--cink);border-radius:7px;font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 #sb button:hover,#sb a:hover{background:var(--walnut2)}
 #sb .sw{width:24px;height:24px;padding:0;margin:0 3px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
 #sb .sw:hover{border-color:rgba(255,255,255,.7)}
 #sb .sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--walnut),0 0 0 4px #fff}
-#sb .div{width:1px;height:22px;background:rgba(255,255,255,.16);margin:0 4px}
+#sb .div{flex:none;width:1px;height:22px;background:rgba(255,255,255,.16);margin:0 4px}
 #sb .ts{font-family:Georgia,serif;padding:0 9px}
 #sb .ts.big{font-size:17px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,10px);background:var(--walnut);color:var(--cink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.3)}
@@ -288,7 +288,7 @@ button.tape:hover{background:#2c241e}
       <dt>Boards</dt><dd>Click the board name in the top-left, or press B, to switch boards, start a new one, rename or delete.</dd>
       <dt>Move around</dt><dd>Drag empty cork, scroll with a trackpad, or hold Space and drag. Click the map in the corner to jump.</dd>
       <dt>Zoom</dt><dd>Pinch, or ⌘/Ctrl + scroll. F fits everything (or what's selected), 0 goes back to 100%.</dd>
-      <dt>Notes</dt><dd>Double-click the cork or press N. Double-click a note to edit it; Esc when done.</dd>
+      <dt>Notes</dt><dd>Double-click the cork or press N. Double-click a note to edit it; Esc when done. Select a note and use A− / A+ to change its text size, or drag its corner to resize it. A note grows taller when its text no longer fits.</dd>
       <dt>Links</dt><dd>Paste a link anywhere with ⌘V, or press L. Select a card and use A− / A+ to change its text size, or drag its corner to make the whole card bigger. Drop or paste a picture onto a selected card to change its thumbnail.</dd>
       <dt>Photos</dt><dd>Paste, drop, or press P. You can drag images straight from other web pages. Double-click a photo to caption it.</dd>
       <dt>Red string</dt><dd>Drag from an item's pin onto another item. Or Shift-click several items and press S to string them in that order. Click a string to recolour, label or delete it.</dd>
@@ -306,7 +306,8 @@ button.tape:hover{background:#2c241e}
   <div class="card">
     <h2>Board changed somewhere else</h2>
     <p>This board is open in another tab or on another device, and that copy saved newer changes. Reload to pick up the latest version. Nothing here will overwrite it.</p>
-    <div class="row"><button class="btn" data-close>Stay here</button><button class="btn pri" id="reloadBtn">Reload</button></div>
+    <p class="fine">If you made changes here that you want to keep, save this tab's version as a separate board first.</p>
+    <div class="row"><button class="btn" id="keepMine">Keep mine as a copy</button><span class="grow"></span><button class="btn" data-close>Stay here</button><button class="btn pri" id="reloadBtn">Reload</button></div>
   </div>
 </div>
 
@@ -355,7 +356,12 @@ try { wheelZoom = localStorage.getItem('corkboard.wheelZoom') === '1'; } catch {
 const uid = () => Math.random().toString(36).slice(2, 9) + (Date.now() % 1e7).toString(36);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const byId = id => B.items.find(i => i.id === id);
+let idxArr = null, idxLen = -1, idxMap = new Map();
+function byId(id) {
+  // items are only ever pushed (length changes) or replaced by a new array, so this is enough to keep the index fresh
+  if (idxArr !== B.items || idxLen !== B.items.length) { idxArr = B.items; idxLen = B.items.length; idxMap = new Map(B.items.map(i => [i.id, i])); }
+  return idxMap.get(id);
+}
 const safeHref = u => /^https?:\/\//i.test(u || '') ? u : '#';
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u || ''; } };
 const toWorld = (sx, sy) => ({x: (sx - B.view.x) / B.view.s, y: (sy - B.view.y) / B.view.s});
@@ -395,7 +401,20 @@ function corkTile() {
   };
   for (let i = 0; i < 16000; i++) { const r = .5 + rnd() ** 2 * 2.8; blob(rnd() * N, rnd() * N, r, r * (.45 + rnd() * .55), rnd() * Math.PI, cols[rnd() * cols.length | 0], .3 + rnd() * .6); }
   for (let i = 0; i < 700; i++) { const r = .4 + rnd() * 1.1; blob(rnd() * N, rnd() * N, r, r * .8, rnd() * 3, '#5a3414', .35 + rnd() * .4); }
-  return c.toDataURL('image/png');
+  return c;
+}
+async function corkUrl() {
+  try {
+    const cache = await caches.open('corkboard-v1');
+    let r = await cache.match('cork-tile.png');
+    if (!r) {
+      const blob = await new Promise(res => corkTile().toBlob(res, 'image/png'));
+      if (!blob) throw new Error('no tile');
+      r = new Response(blob, {headers: {'Content-Type': 'image/png'}});
+      await cache.put('cork-tile.png', r.clone());
+    }
+    return URL.createObjectURL(await r.blob());
+  } catch { return corkTile().toDataURL('image/png'); }
 }
 $('#defs').innerHTML = PINC.map(([l, m, d], i) =>
   `<radialGradient id="pg${i}" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="${l}"/><stop offset=".45" stop-color="${m}"/><stop offset="1" stop-color="${d}"/></radialGradient>` +
@@ -408,16 +427,17 @@ function pinPos(it) {
 }
 function inner(it) {
   if (it.type === 'note') return `<div class="tx">${esc(it.text)}</div><i class="rs"></i>`;
-  if (it.type === 'photo') { const s = imgSrc(it.src); return `<div class="im">${s ? `<img src="${esc(s)}" alt="" draggable="false" decoding="async">` : ''}</div><div class="cap">${esc(it.caption)}</div><i class="rs"></i>`; }
+  if (it.type === 'photo') { const s = imgSrc(it.src); return `<div class="im">${s ? `<img src="${esc(s)}" alt="" draggable="false" decoding="async" loading="lazy">` : ''}</div><div class="cap">${esc(it.caption)}</div><i class="rs"></i>`; }
   const img = imgSrc(it.img), ic = imgSrc(it.icon), d = it.site || host(it.url);
   const th = it.pending ? '<div class="ph load">Fetching preview…</div>'
-    : img ? `<img src="${esc(img)}" alt="" draggable="false" decoding="async">`
+    : img ? `<img src="${esc(img)}" alt="" draggable="false" decoding="async" loading="lazy">`
     : `<div class="ph"><b>${esc((d[0] || '?').toUpperCase())}</b><span>${esc(d)}</span></div>`;
   return `<div class="th">${th}</div><div class="lb"><div class="tt">${esc(it.title || it.url)}</div>` +
     (it.desc ? `<div class="ds">${esc(it.desc)}</div>` : '') +
-    `<div class="ft">${ic ? `<img src="${esc(ic)}" alt="" draggable="false">` : ''}<span>${esc(host(it.url))}</span><a href="${esc(safeHref(it.url))}" target="_blank" rel="noopener noreferrer">Open</a></div></div><i class="rs"></i>`;
+    `<div class="ft">${ic ? `<img src="${esc(ic)}" alt="" draggable="false" decoding="async" loading="lazy">` : ''}<span>${esc(host(it.url))}</span><a href="${esc(safeHref(it.url))}" target="_blank" rel="noopener noreferrer">Open</a></div></div><i class="rs"></i>`;
 }
 function build(it) {
+  if (editing?.id === it.id) finishEdit();
   let el = els.get(it.id);
   if (!el) { el = document.createElement('div'); el.dataset.id = it.id; els.set(it.id, el); world.appendChild(el); }
   el.className = `it ${it.type}${it.type === 'note' ? ' ' + it.color : ''}${sel.has(it.id) ? ' sel' : ''}`;
@@ -433,6 +453,16 @@ function build(it) {
     store.resolve(missing).then(() => { if (bid === boardId && byId(it.id) === it) { build(it); sched(); } }).catch(() => {});
   }
 }
+const resigned = new Map();
+world.addEventListener('error', e => {
+  const img = e.target; if (img.tagName !== 'IMG' || !store) return;
+  const it = byId(img.closest('.it')?.dataset.id); if (!it) return;
+  const now = Date.now(), refs = refsOf(it).filter(r => typeof r === 'string' && r.startsWith('sb:') && now - (resigned.get(r) || 0) > 60000);
+  if (!refs.length) return;
+  for (const r of refs) { resigned.set(r, now); urls.delete(r); }
+  const bid = boardId;
+  store.resolve(refs).then(() => { if (bid === boardId && byId(it.id) === it && editing?.id !== it.id) { build(it); sched(); } }).catch(() => {});
+}, true);
 function place(it) {
   const el = els.get(it.id); if (!el) return;
   el.style.width = it.w + 'px';
@@ -443,11 +473,27 @@ function place(it) {
 }
 /* link cards size themselves to their text; keep their height in step for pins, strings and the map */
 function measure(it) { const el = els.get(it.id); const h = el?.offsetHeight; if (h) it.h = h; }
-function fit(it) {
-  const tx = els.get(it.id)?.querySelector('.tx'); if (!tx) return;
-  let fs = Math.round(clamp(Math.min(it.w / 7.2, it.h / 4.4), 14, 44));
-  tx.style.fontSize = fs + 'px';
-  while (fs > 11 && tx.scrollHeight > tx.clientHeight + 1) { fs -= 1; tx.style.fontSize = fs + 'px'; }
+/* Notes pick a text size from their own size times the note's text size (ts), then shrink it until the
+   text fits. grow: 'size' makes the note taller to keep the size that was asked for (A+); true makes it
+   taller only when the text would otherwise be cut off at the smallest size. */
+const noteBase = it => clamp(Math.min(it.w / 7.2, it.h / 4.4), 14, 44);
+const NOTE_MAXH = 2400;
+function fit(it, grow) {
+  const el = els.get(it.id), tx = el?.querySelector('.tx'); if (!tx) return;
+  const want = Math.round(clamp(noteBase(it) * (it.ts || 1), 8, 140)), min = Math.min(11, want);
+  const set = v => { tx.style.fontSize = v + 'px'; };
+  const over = () => tx.scrollHeight > tx.clientHeight + 1;
+  const taller = () => { it.h = Math.round(Math.min(NOTE_MAXH, it.h + tx.scrollHeight - tx.clientHeight + 2)); el.style.height = it.h + 'px'; };
+  let fs = want; set(fs);
+  if (grow === 'size' && over()) taller();
+  if (over()) {
+    let lo = min, hi = want - 1;
+    fs = min;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; set(mid); if (over()) hi = mid - 1; else { fs = mid; lo = mid + 1; } }
+    set(fs);
+    if (grow && over()) taller();
+  }
+  el.dataset.fs = fs;
 }
 function renderAll() {
   for (const [id, el] of els) if (!byId(id)) { el.remove(); els.delete(id); }
@@ -582,8 +628,8 @@ function commit() {
 }
 function silent() { last = snap(); save(); }
 function restore(s) { const o = JSON.parse(s); B.items = o.items; B.strings = o.strings; sel.clear(); selStr = null; linking = null; renderAll(); save(); }
-function undo() { finishEdit(); if (!U.length) return; R.push(last); last = U.pop(); restore(last); updUR(); }
-function redo() { finishEdit(); if (!R.length) return; U.push(last); last = R.pop(); restore(last); updUR(); }
+function undo() { finishEdit(); settle(); if (!U.length) return; R.push(last); last = U.pop(); restore(last); updUR(); }
+function redo() { finishEdit(); settle(); if (!R.length) return; U.push(last); last = R.pop(); restore(last); updUR(); }
 const updUR = () => { $('#bUndo').disabled = !U.length; $('#bRedo').disabled = !R.length; };
 
 const doc = () => ({items: B.items, strings: B.strings, view: B.view, z: B.z, lastColor, lastYarn});
@@ -593,7 +639,9 @@ function summarize(b) {
   const lines = b.strings.filter(s => index.has(s.a) && index.has(s.b)).slice(0, 250).map(s => [index.get(s.a), index.get(s.b)]);
   return {count: b.items.length, sketch, lines};
 }
-let saveT = 0, saveDue = 0, saveP = null, dirty = false;
+let opening = 0, nudgeT = 0;
+function settle() { if (nudgeT) { clearTimeout(nudgeT); nudgeT = 0; commit(); } }
+let saveT = 0, saveDue = 0, saveP = null, dirty = false, saveFailing = false, retries = 0;
 function save(delay = 500) {
   if (!boardId) return;
   dirty = true; status('Unsaved', 'busy');
@@ -601,7 +649,19 @@ function save(delay = 500) {
   if (saveT && saveDue <= due) return;
   clearTimeout(saveT); saveDue = due; saveT = setTimeout(flush, delay);
 }
-const saveView = () => save(1200);
+/* Where you are looking is remembered per board in this browser. It also rides along with the next
+   real edit, so another device opens the board somewhere sensible. Panning alone saves nothing to the server. */
+const viewKey = id => 'corkboard.view.' + id;
+let viewT = 0;
+function writeView() { clearTimeout(viewT); viewT = 0; if (!boardId) return; try { localStorage.setItem(viewKey(boardId), JSON.stringify(B.view)); } catch {} }
+const saveView = () => { if (!viewT) viewT = setTimeout(writeView, 300); };
+function readView(id) {
+  try {
+    const v = JSON.parse(localStorage.getItem(viewKey(id)) || 'null');
+    if (v && [v.x, v.y, v.s].every(Number.isFinite)) return {x: v.x, y: v.y, s: clamp(v.s, MIN, MAX)};
+  } catch {}
+  return null;
+}
 async function flush() {
   saveT = 0;
   if (!dirty || conflicted || !boardId || !store) return;
@@ -612,27 +672,47 @@ async function flush() {
     try {
       const r = await store.saveBoard(id, base, body, sum);
       if (id !== boardId) return;
-      rev = r.rev;
+      rev = r.rev; saveFailing = false; retries = 0;
       if (!dirty) status('Saved');
     } catch (e) {
       if (id !== boardId) return;
       if (e.code === 'conflict') { conflicted = true; status('Changed somewhere else', 'err'); openDlg('dlgStale'); }
       else if (e.code === 'gone') { conflicted = true; status('This board was deleted', 'err'); }
       else if (e.code === 'signin') { dirty = true; status('Signed out', 'err'); showGate(); }
-      else { dirty = true; status('Not saved, retrying…', 'err'); saveT = setTimeout(flush, 4000); saveDue = Date.now() + 4000; }
+      else { dirty = true; saveFailing = true; status('Not saved, retrying…', 'err'); const wait = Math.min(30000, 4000 * 1.6 ** retries++); saveT = setTimeout(flush, wait); saveDue = Date.now() + wait; }
     }
   })();
   await saveP; saveP = null;
 }
-async function flushNow() { clearTimeout(saveT); saveT = 0; if (saveP) await saveP; if (dirty) await flush(); }
+async function flushNow() { settle(); clearTimeout(saveT); saveT = 0; if (saveP) await saveP; if (dirty) await flush(); }
 function status(txt, cls = '') { const s = $('#st'); s.className = 'pill ' + cls; s.lastElementChild.textContent = txt; }
-document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) flush(); });
-addEventListener('pagehide', () => { if (dirty && !conflicted && boardId && store?.beacon) store.beacon(boardId, {...doc(), base: rev}); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { settle(); writeView(); if (dirty) { clearTimeout(saveT); flush(); } } else checkStale();
+});
+addEventListener('focus', () => checkStale());
+addEventListener('online', () => { if (dirty) { retries = 0; clearTimeout(saveT); flush(); } });
+// Closing the tab: hand the last save to the browser so it outlives the page.
+addEventListener('pagehide', () => { settle(); writeView(); if ((dirty || saveP) && !conflicted && boardId && store?.beacon) store.beacon(boardId, rev, doc(), summarize(B)); });
+addEventListener('beforeunload', e => { if (dirty && saveFailing && !conflicted && boardId) { e.preventDefault(); e.returnValue = ''; } });
+
+/* Another tab or device may have saved this board. When this tab gets attention again, look, and if
+   nothing here is waiting to be saved, quietly load the newer copy. */
+let peekAt = 0;
+async function checkStale() {
+  if (!boardId || !store?.peekRev || conflicted || document.hidden || Date.now() - peekAt < 5000) return;
+  peekAt = Date.now();
+  const id = boardId, ticket = opening;
+  let r; try { r = await store.peekRev(id); } catch { return; }
+  if (id !== boardId || ticket !== opening || !(r > rev) || saveP || conflicted) return;
+  if (dirty || editing || G || linking || pinch) return;
+  if (await openBoard(id, true)) toast('Updated with changes from another tab or device.');
+}
 
 /* ---------- selection + toolbar ---------- */
 function refreshSel() { for (const [id, el] of els) el.classList.toggle('sel', sel.has(id)); sched(); }
 function clearSel() { sel.clear(); selStr = null; refreshSel(); }
 function selectString(id) { sel.clear(); selStr = id; refreshSel(); }
+let sbHtml = '';
 function updSB() {
   let html = '', x = 0, top = 0, bottom = 0;
   if ((G && G.moved) || pinch) { sb.style.display = 'none'; return; }
@@ -650,13 +730,14 @@ function updSB() {
       const cur = one ? one.color : '';
       html += Object.entries(NOTE).map(([k, v]) => `<button class="sw${cur === k ? ' on' : ''}" data-color="${k}" style="background:${v}" aria-label="${k} note"></button>`).join('') + '<span class="div"></span>';
     }
-    if (its.some(i => i.type === 'link')) html += `<button class="ts" data-act="tsdown" aria-label="Smaller text" title="Smaller text">A−</button><button class="ts big" data-act="tsup" aria-label="Bigger text" title="Bigger text">A+</button><span class="div"></span>`;
-    if (one?.type === 'link') html += `<a href="${esc(safeHref(one.url))}" target="_blank" rel="noopener noreferrer">Open</a><button data-act="refresh">Refresh preview</button>`;
+    if (its.some(i => i.type === 'link' || i.type === 'note')) html += `<button class="ts" data-act="tsdown" aria-label="Smaller text" title="Smaller text">A−</button><button class="ts big" data-act="tsup" aria-label="Bigger text" title="Bigger text">A+</button><span class="div"></span>`;
+    if (one?.type === 'link') html += `<a href="${esc(safeHref(one.url))}" target="_blank" rel="noopener noreferrer">Open</a><button data-act="edit">Edit title</button><button data-act="refresh">Refresh preview</button>`;
     if (one?.type === 'photo') html += `<button data-act="caption">Caption</button>`;
+    if (one?.type === 'note') html += `<button data-act="edit">Edit</button>`;
     html += one ? `<button data-act="string">Tie string</button>` : `<button data-act="string">String them together</button>`;
     html += `<button data-act="del">Delete</button>`;
   } else { sb.style.display = 'none'; return; }
-  if (sb.dataset.h !== html) { sb.innerHTML = html; sb.dataset.h = html; }
+  if (sbHtml !== html) { sb.innerHTML = html; sbHtml = html; }
   sb.style.display = 'flex';
   const w = sb.offsetWidth, h = sb.offsetHeight;
   const left = clamp(x - w / 2, 8, innerWidth - w - 8);
@@ -674,13 +755,21 @@ sb.addEventListener('click', e => {
   if (act === 'del') del();
   else if (act === 'label') editLabel(selStr);
   else if (act === 'string') stringTool();
+  else if (act === 'edit') editItem(byId([...sel][0]));
   else if (act === 'caption') { const it = byId([...sel][0]); if (it) startEdit(it, 'caption', '.cap'); }
-  else if (act === 'refresh') { const it = byId([...sel][0]); if (it) { Object.assign(it, {pending: true, title: '', desc: '', img: '', icon: ''}); build(it); } }
+  else if (act === 'refresh') { const it = byId([...sel][0]); if (it) { Object.assign(it, {pending: true, title: '', desc: '', img: '', icon: ''}); commit(); build(it); } }
   else if (act === 'tsup' || act === 'tsdown') {
+    const f = act === 'tsup' ? 1.15 : 1 / 1.15;
     for (const id of sel) {
-      const it = byId(id); if (it?.type !== 'link') continue;
-      it.ts = clamp(+((it.ts || 1) * (act === 'tsup' ? 1.15 : 1 / 1.15)).toFixed(2), .6, 2.6);
-      place(it); measure(it);
+      const it = byId(id);
+      if (it?.type === 'link') { it.ts = clamp(+((it.ts || 1) * f).toFixed(2), .6, 2.6); place(it); measure(it); }
+      else if (it?.type === 'note') {
+        // start from the size the text is actually drawn at, so every press makes a visible change
+        const shown = +els.get(id)?.dataset.fs || noteBase(it) * (it.ts || 1);
+        it.ts = clamp(+(shown * f / noteBase(it)).toFixed(3), .3, 4);
+        const h0 = it.h; fit(it, act === 'tsup' ? 'size' : false);
+        if (it.h !== h0) { it.ts = clamp(+(shown * f / noteBase(it)).toFixed(3), .3, 4); fit(it); }
+      }
     }
     commit(); sched(); mmDirty();
   }
@@ -690,7 +779,9 @@ sb.addEventListener('click', e => {
 function addItem(it) { it.id = it.id || uid(); it.z = ++B.z; it.pin = it.pin ?? randPin(); B.items.push(it); build(it); updEmpty(); mmDirty(); return it; }
 function addNote(x, y, text = '', color = lastColor) {
   if (!boardId) return;
-  const it = addItem({type: 'note', color, text, w: 210, h: 190, x: Math.round(x - 105), y: Math.round(y - 95), r: tilt()});
+  const w = text.length > 1500 ? 460 : text.length > 400 ? 320 : 210;
+  const it = addItem({type: 'note', color, text, w, h: 190, x: Math.round(x - w / 2), y: Math.round(y - 95), r: tilt()});
+  if (text) fit(it, true);
   sel = new Set([it.id]); selStr = null; refreshSel();
   if (text) commit(); else startEdit(it, 'text', '.tx', true);
   return it;
@@ -880,7 +971,7 @@ function finishEdit() {
   els.get(id)?.classList.remove('editing');
   if (fresh && it.type === 'note' && !val.trim()) { B.items = B.items.filter(i => i !== it); sel.delete(id); renderAll(); return; }
   it[field] = field === 'text' ? val : val.trim();
-  if (it.type === 'link') build(it); else if (it.type === 'note') fit(it);
+  if (it.type === 'link') build(it); else if (it.type === 'note') fit(it, true);
   commit(); mmDirty(); sched();
 }
 
@@ -893,7 +984,10 @@ vp.addEventListener('pointerdown', e => {
   ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
   mouse.x = e.clientX; mouse.y = e.clientY; mouse.over = true;
   if (ptrs.size === 2) {
-    if (G?.type === 'move' && G.moved) commit();
+    if (G?.type === 'move') { for (const o of G.orig) els.get(o.id)?.classList.remove('drag'); if (G.moved) commit(); }
+    else if (G?.type === 'resize') commit();
+    else if (G?.type === 'link') cancelLink();
+    vp.classList.remove('panning'); mq.style.display = 'none';
     G = null;
     const [p, q] = [...ptrs.values()];
     pinch = {d: Math.hypot(p.x - q.x, p.y - q.y) || 1, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2, v: {...B.view}};
@@ -1025,7 +1119,6 @@ addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, {passive:
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 /* ---------- keyboard ---------- */
-let nudgeT = 0;
 document.addEventListener('keydown', e => {
   if (editing) {
     if (e.key === 'Escape' || (e.key === 'Enter' && (editing.field !== 'text' || e.metaKey || e.ctrlKey))) { e.preventDefault(); editing.t.blur(); }
@@ -1043,6 +1136,7 @@ document.addEventListener('keydown', e => {
   if (mod && k === 'd') { e.preventDefault(); duplicate(); return; }
   if ((mod && (k === 'f' || k === 'k')) || (!mod && k === '/')) { e.preventDefault(); $('#q').focus(); $('#q').select(); return; }
   if (mod || e.altKey) return;
+  if (k === ' ' && e.target.closest?.('button,a,select')) return;   // let Space press the focused button
   if (k === ' ') { e.preventDefault(); if (!space) { space = true; vp.classList.add('space'); } return; }
   if (k === 'escape') { if (linking) cancelLink(); else clearSel(); return; }
   if (k === 'backspace' || k === 'delete') { e.preventDefault(); del(); return; }
@@ -1050,7 +1144,7 @@ document.addEventListener('keydown', e => {
   if (k.startsWith('arrow')) {
     e.preventDefault();
     const step = e.shiftKey ? 20 : 2, dx = k === 'arrowleft' ? -1 : k === 'arrowright' ? 1 : 0, dy = k === 'arrowup' ? -1 : k === 'arrowdown' ? 1 : 0;
-    if (sel.size) { for (const id of sel) { const it = byId(id); it.x += dx * step; it.y += dy * step; place(it); } sched(); mmDirty(); clearTimeout(nudgeT); nudgeT = setTimeout(commit, 400); }
+    if (sel.size) { for (const id of sel) { const it = byId(id); it.x += dx * step; it.y += dy * step; place(it); } sched(); mmDirty(); clearTimeout(nudgeT); nudgeT = setTimeout(settle, 400); }
     else { B.view.x -= dx * 120; B.view.y -= dy * 120; applyView(); saveView(); }
     return;
   }
@@ -1215,7 +1309,7 @@ function paintBoards() {
   const s = bq.value.trim().toLowerCase();
   const list = boardList.map(b => b.id === boardId ? {...b, title: boardTitle, ...summarize(B)} : b).filter(b => !s || b.title.toLowerCase().includes(s));
   blist.innerHTML = list.length ? list.map(b => `<div class="brow${b.id === boardId ? ' on' : ''}" data-id="${esc(b.id)}"><canvas aria-hidden="true"></canvas>` +
-    `<button class="bopen" data-act="open"><b>${esc(b.title)}</b><small>${b.id === boardId ? 'Open now' : 'Edited ' + esc(ago(b.updated))} · ${b.count || 0} item${b.count === 1 ? '' : 's'}</small></button>` +
+    `<button class="bopen" data-act="open"><b>${esc(b.title)}</b><small>${b.id === boardId ? 'Open now' : 'Edited ' + esc(ago(b.updated))} · ${+b.count || 0} item${+b.count === 1 ? '' : 's'}</small></button>` +
     `<button class="bic" data-act="rename" aria-label="Rename ${esc(b.title)}" title="Rename">${PENCIL}</button><button class="bic" data-act="delete" aria-label="Delete ${esc(b.title)}" title="Delete">${TRASH}</button></div>`).join('')
     : `<p class="fine">${boardList.length ? 'No boards match.' : 'No boards yet.'}</p>`;
   blist.querySelectorAll('.brow').forEach(row => drawSketch(row.querySelector('canvas'), list.find(b => b.id === row.dataset.id)));
@@ -1286,23 +1380,32 @@ $('#delGo').onclick = async () => {
   if (!boardsEl.hidden) paintBoards();
   toast('Board deleted.');
 };
-let opening = 0;
 async function openBoard(id, replace = false) {
   const ticket = ++opening;
   finishEdit(); if (linking) cancelLink();
   await flushNow();
+  if (dirty && !conflicted && boardId && boardId !== id) {
+    // the open board still has changes the server hasn't taken: stay, so they aren't thrown away
+    if (ticket === opening) {
+      toast("This board's latest changes haven't saved yet, so it's staying open. Check your connection and try again.", 6000);
+      const h = '#b-' + boardId; if (location.hash !== h) history.replaceState(null, '', location.pathname + location.search + h);
+    }
+    return false;
+  }
   let d;
   try { d = await store.getBoard(id); }
   catch (e) { if (ticket === opening) { if (e.code === 'signin') showGate(); else toast("Couldn't open that board."); } return false; }
   if (ticket !== opening) return false;
   await store.resolve(collectRefs(Array.isArray(d.items) ? d.items : [])).catch(() => {});
   if (ticket !== opening) return false;
-  cancelAnimationFrame(flyRaf); G = null; pinch = null; clearTimeout(saveT); saveT = 0;
-  sel = new Set(); selStr = null; U.length = 0; R.length = 0; conflicted = false; dirty = false; inflight.clear(); triedRefs.clear();
+  if (boardId && boardId !== id) { finishEdit(); await flushNow(); if (ticket !== opening) return false; }
+  writeView(); cancelAnimationFrame(flyRaf); G = null; pinch = null; clearTimeout(saveT); saveT = 0;
+  sel = new Set(); selStr = null; U.length = 0; R.length = 0; conflicted = false; dirty = false; inflight.clear(); triedRefs.clear(); resigned.clear();
   for (const m of [els, pinEls, strEls, tagEls]) { for (const el of m.values()) el.remove(); m.clear(); }
   q.value = ''; res.style.display = 'none';
   boardId = id; boardTitle = d.title || 'Untitled board'; rev = +d.rev || 0;
   B = normalize(d);
+  B.view = readView(id) || B.view;
   const hadView = !!B.view;
   if (!hadView) B.view = {x: innerWidth / 2, y: innerHeight / 2, s: 1};
   lastS = 0; renderAll(); applyView();
@@ -1319,6 +1422,8 @@ function normalize(d) {
   const num = (v, f) => Number.isFinite(+v) ? +v : f;
   const items = (Array.isArray(d?.items) ? d.items : []).filter(i => i && typeof i.id === 'string' && ['note', 'link', 'photo'].includes(i.type)).map(i => ({
     ...i, x: num(i.x, 0), y: num(i.y, 0), w: num(i.w, 210), h: num(i.h, 190), r: num(i.r, 0), z: num(i.z, 1), pin: num(i.pin, 0),
+    ...(i.type === 'note' && {color: NOTE[i.color] ? i.color : 'yellow', text: String(i.text ?? '')}),
+    ...(i.ts != null && {ts: clamp(num(i.ts, 1), .3, 4)}),
   }));
   const ids = new Set(items.map(i => i.id));
   const strings = (Array.isArray(d?.strings) ? d.strings : []).filter(s => s && ids.has(s.a) && ids.has(s.b)).map(s => ({id: String(s.id || uid()), a: s.a, b: s.b, color: YARN[s.color] ? s.color : 'red', label: String(s.label || '')}));
@@ -1351,6 +1456,7 @@ function showAccount() {
 $('#acct').onclick = () => { const was = acctMenu.hidden; closePops(); acctMenu.hidden = !was; };
 $('#signOut').onclick = async () => {
   await flushNow();
+  if (dirty && !conflicted && boardId) { acctMenu.hidden = true; toast("Your latest changes haven't saved yet. Check your connection, then sign out.", 6000); return; }
   try { await store.signOut(); } catch {}
   location.replace(location.pathname);
 };
@@ -1381,6 +1487,19 @@ $('#zOut').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, .8);
 $('#zl').onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / B.view.s);
 $('#helpBtn').onclick = () => { closePops(); openDlg('dlgHelp'); };
 $('#reloadBtn').onclick = () => location.reload();
+$('#keepMine').onclick = async () => {
+  if (!store || !boardId) return;
+  finishEdit(); settle();
+  const title = (boardTitle + ' (my copy)').slice(0, 120), body = JSON.parse(JSON.stringify(doc())), sum = summarize(B);
+  try {
+    const b = await store.createBoard(title);
+    const full = await store.getBoard(b.id);
+    await store.saveBoard(b.id, +full.rev || 0, body, sum);
+    boardList.unshift({...b, ...sum});
+    closeDlgs(); dirty = false;          // this tab's work now lives in the copy
+    if (await openBoard(b.id)) toast('Saved your version as a new board. The original has the other changes.', 6000);
+  } catch (e) { if (e.code === 'signin') showGate(); else toast("Couldn't save a copy. Check your connection and try again."); }
+};
 $('#wheelZoom').checked = wheelZoom;
 $('#wheelZoom').onchange = e => { wheelZoom = e.target.checked; try { localStorage.setItem('corkboard.wheelZoom', wheelZoom ? '1' : '0'); } catch {} };
 let clearArm = 0;
@@ -1424,13 +1543,33 @@ function localStore() {
     resolve: async () => {},
     preview: url => call('/api/preview?url=' + encodeURIComponent(url)),
     grabImage: async url => (await call('/api/image?url=' + encodeURIComponent(url))).url,
-    beacon: (id, body) => navigator.sendBeacon('/api/boards/' + encodeURIComponent(id), new Blob([JSON.stringify(body)], {type: 'application/json'})),
+    peekRev: async id => +(await call('/api/boards/' + encodeURIComponent(id))).rev || 0,
+    beacon: (id, base, data) => navigator.sendBeacon('/api/boards/' + encodeURIComponent(id), new Blob([JSON.stringify({...data, base})], {type: 'application/json'})),
   };
 }
 
 // The live site: Google sign-in, boards in the "boards" table, pictures in the private "corkboard" bucket.
 function supabaseStore(cfg) {
   const BUCKET = 'corkboard', DAY = 86400;
+  const exp = new Map();                                   // ref -> when its signed link stops working (ms)
+  const urlKey = () => 'corkboard.urls.' + (session?.user?.id || '');
+  function loadUrls() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(urlKey()) || '{}'), soon = Date.now() + DAY * 1000;
+      for (const [ref, [u, e]] of Object.entries(saved)) if (e > soon && typeof u === 'string' && !urls.has(ref)) { urls.set(ref, u); exp.set(ref, e); }
+    } catch {}
+  }
+  let urlT = 0;
+  function saveUrls() {
+    clearTimeout(urlT);
+    urlT = setTimeout(() => {
+      try {
+        const out = {}; let n = 0;
+        for (const [ref, e] of [...exp].sort((a, b) => b[1] - a[1])) { if (!urls.has(ref) || n++ >= 1500) continue; out[ref] = [urls.get(ref), e]; }
+        localStorage.setItem(urlKey(), JSON.stringify(out));
+      } catch {}
+    }, 500);
+  }
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {auth: {flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
   let session = null;
   const check = error => {
@@ -1463,6 +1602,7 @@ function supabaseStore(cfg) {
       const authError = qs.get('error_description') || qs.get('error');
       const {data, error} = await sb.auth.getSession();
       session = data?.session || null;
+      if (session) loadUrls();
       if (qs.has('code') || authError) history.replaceState(null, '', location.pathname + location.hash);
       if (authError || (error && !session)) api.signInError = authError || error.message;
       sb.auth.onAuthStateChange((event, s) => {
@@ -1500,6 +1640,22 @@ function supabaseStore(cfg) {
       const {data: row} = await sb.from('boards').select('rev,deleted_at').eq('id', id).maybeSingle();
       throw fail(row && !row.deleted_at ? 'conflict' : 'gone');
     },
+    async peekRev(id) {
+      const {data, error} = await sb.from('boards').select('rev').eq('id', id).is('deleted_at', null).maybeSingle();
+      check(error); return data ? data.rev : 0;
+    },
+    // Last save while the page is closing. Browsers only let small requests outlive the page (about 64 KB).
+    beacon(id, base, data, summary) {
+      const token = session?.access_token; if (!token) return;
+      const body = new Blob([JSON.stringify({data, summary, rev: base + 1})], {type: 'application/json'});
+      if (body.size > 60000) return;
+      try {
+        fetch(`${cfg.supabaseUrl.replace(/\/+$/, '')}/rest/v1/boards?id=eq.${encodeURIComponent(id)}&rev=eq.${base}&deleted_at=is.null`, {
+          method: 'PATCH', keepalive: true, body,
+          headers: {apikey: cfg.supabaseKey, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Prefer: 'return=minimal'},
+        }).catch(() => {});
+      } catch {}
+    },
     async renameBoard(id, title) { const {error} = await sb.from('boards').update({title}).eq('id', id); check(error); },
     async deleteBoard(id) { const {error} = await sb.from('boards').update({deleted_at: new Date().toISOString()}).eq('id', id); check(error); },
     async upload(blob) {
@@ -1511,11 +1667,15 @@ function supabaseStore(cfg) {
     },
     async resolve(refs) {
       const paths = [...new Set(refs)].filter(r => typeof r === 'string' && r.startsWith('sb:') && !urls.has(r)).map(r => r.slice(3));
-      for (let i = 0; i < paths.length; i += 100) {
-        const {data, error} = await sb.storage.from(BUCKET).createSignedUrls(paths.slice(i, i + 100), 7 * DAY);
+      const batches = [];
+      for (let i = 0; i < paths.length; i += 100) batches.push(paths.slice(i, i + 100));
+      await Promise.all(batches.map(async batch => {
+        const {data, error} = await sb.storage.from(BUCKET).createSignedUrls(batch, 7 * DAY);
         check(error);
-        for (const d of data || []) if (d.signedUrl) urls.set('sb:' + d.path, d.signedUrl);
-      }
+        const until = Date.now() + 7 * DAY * 1000;
+        for (const d of data || []) if (d.signedUrl) { urls.set('sb:' + d.path, d.signedUrl); exp.set('sb:' + d.path, until); }
+      }));
+      if (paths.length) saveUrls();
     },
     async preview(url) { const d = await invoke({url}); await api.resolve([d.img, d.icon]).catch(() => {}); return d; },
     async grabImage(url) { const d = await invoke({url, mode: 'image'}); if (!d?.img) throw fail('error', 'No image came back.'); await api.resolve([d.img]); return d.img; },
@@ -1545,10 +1705,10 @@ async function startApp() {
   const fromHash = (location.hash.match(HASH_RE) || [])[1];
   let lastId = null; try { lastId = localStorage.getItem(lastKey()); } catch {}
   const pick = [fromHash, lastId].find(id => id && list.some(b => b.id === id)) || list[0].id;
-  await openBoard(pick, true);
+  if (!await openBoard(pick, true)) status("Couldn't open the board", 'err');
 }
 async function boot() {
-  vp.style.backgroundImage = `url(${corkTile()})`;
+  corkUrl().then(u => { vp.style.backgroundImage = `url(${u})`; });
   B.view = {x: innerWidth / 2, y: innerHeight / 2, s: 1}; renderAll(); applyView(); updUR();
   const cfg = window.CORKBOARD || {};
   const live = !!(cfg.supabaseUrl && cfg.supabaseKey);

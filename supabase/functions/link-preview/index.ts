@@ -68,11 +68,12 @@ Deno.serve(async (req) => {
     return json({ error: "bad request" }, 400);
   }
   let url = String(body?.url ?? "").trim();
+  if (url.length > 2000) return json({ error: "That link is too long." }, 400);
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
   try {
-    new URL(url);
-  } catch {
-    return json({ error: "That doesn't look like a link." }, 400);
+    await assertPublic(url);
+  } catch (e) {
+    return json({ error: e instanceof TypeError ? "That doesn't look like a link." : String((e as Error).message) }, 400);
   }
 
   const store: Store = async (bytes, type) => {
@@ -94,10 +95,59 @@ Deno.serve(async (req) => {
 
 // ---------- fetching ----------
 
-function get(url: string, ua: string, accept: string, referer?: string) {
+// This function fetches whatever address a signed-in person gives it, so keep it pointed at the
+// public web: no localhost, no private or link-local networks, no odd ports' worth of internal names.
+function privateIp(ip: string): boolean {
+  const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19));
+  }
+  const v6 = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!v6.includes(":")) return false;
+  const mapped = v6.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return privateIp(mapped[1]);
+  return v6 === "::" || v6 === "::1" || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6) || v6.startsWith("::ffff:") || v6.startsWith("64:ff9b:");
+}
+async function assertPublic(raw: string): Promise<URL> {
+  const u = new URL(raw);
+  if (u.protocol !== "http:" && u.protocol !== "https:") throw new Error("Only http and https links can be fetched.");
+  const h = u.hostname.toLowerCase().replace(/\.$/, "");
+  const bare = h.replace(/^\[|\]$/g, "");
+  const isIp = /^[\d.]+$/.test(bare) || bare.includes(":");
+  if (h === "localhost" || /\.(localhost|local|internal|lan|home|corp)$/.test(h) || (!isIp && !h.includes(".")) || (isIp && privateIp(bare))) {
+    throw new Error("That address isn't on the public web.");
+  }
+  if (!isIp) {
+    for (const kind of ["A", "AAAA"] as const) {
+      let ips: string[] = [];
+      try { ips = await Deno.resolveDns(h, kind); } catch { /* no record of this kind, or DNS not available here */ }
+      if (ips.some(privateIp)) throw new Error("That address isn't on the public web.");
+    }
+  }
+  return u;
+}
+
+// Follows redirects by hand so every hop gets the same check.
+async function get(url: string, ua: string, accept: string, referer?: string): Promise<Response> {
   const headers: Record<string, string> = { "User-Agent": ua, Accept: accept, "Accept-Language": "en-US,en;q=0.9" };
   if (referer) headers.Referer = referer;
-  return fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(10_000) });
+  const signal = AbortSignal.timeout(10_000);
+  let next = url;
+  for (let hop = 0; hop < 6; hop++) {
+    const u = await assertPublic(next);
+    const res = await fetch(u, { headers, redirect: "manual", signal });
+    const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!loc) {
+      // res.url is empty or the last hop on a manual fetch; callers resolve relative links against it
+      Object.defineProperty(res, "url", { value: u.href });
+      return res;
+    }
+    await res.body?.cancel();
+    next = new URL(loc, u).href;
+  }
+  throw new Error("Too many redirects.");
 }
 
 async function readUpTo(res: Response, max: number, truncate: boolean): Promise<Uint8Array> {
@@ -215,18 +265,23 @@ async function preview(url: string, store: Store) {
 
   const yt = YOUTUBE.exec(url);
   if (yt) {
-    try {
-      const r = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`, BROWSER_UA, "application/json");
-      const j = await r.json();
-      out.title = clean(j.title, 300);
-      out.desc = clean(j.author_name, 200);
-    } catch { /* keep going without a title */ }
-    for (const q of ["maxresdefault", "hqdefault"]) {
+    const meta = (async () => {
       try {
-        out.img = await grabImage(`https://i.ytimg.com/vi/${yt[1]}/${q}.jpg`, store);
-        break;
-      } catch { /* try the next size */ }
-    }
+        const r = await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`, BROWSER_UA, "application/json");
+        const j = await r.json();
+        out.title = clean(j.title, 300);
+        out.desc = clean(j.author_name, 200);
+      } catch { /* keep going without a title */ }
+    })();
+    const thumb = (async () => {
+      for (const q of ["maxresdefault", "hqdefault"]) {
+        try {
+          out.img = await grabImage(`https://i.ytimg.com/vi/${yt[1]}/${q}.jpg`, store);
+          break;
+        } catch { /* try the next size */ }
+      }
+    })();
+    await Promise.all([meta, thumb]);
     out.site = "YouTube";
     return out;
   }
@@ -270,13 +325,18 @@ async function preview(url: string, store: Store) {
   const site = page.get("og:site_name");
   if (site) out.site = clean(site, 80);
   const img = page.get("og:image:secure_url", "og:image", "og:image:url", "twitter:image", "twitter:image:src", "image", "thumbnailurl");
-  if (img) {
-    try {
-      out.img = await grabImage(new URL(img, final).href, store, final);
-    } catch { /* no picture */ }
-  }
-  try {
-    out.icon = await grabImage(new URL(page.icon || "/favicon.ico", final).href, store, final, 1_000_000);
-  } catch { /* no icon */ }
+  await Promise.all([
+    (async () => {
+      if (!img) return;
+      try {
+        out.img = await grabImage(new URL(img, final).href, store, final);
+      } catch { /* no picture */ }
+    })(),
+    (async () => {
+      try {
+        out.icon = await grabImage(new URL(page.icon || "/favicon.ico", final).href, store, final, 1_000_000);
+      } catch { /* no icon */ }
+    })(),
+  ]);
   return out;
 }

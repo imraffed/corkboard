@@ -9,7 +9,7 @@ Sign in with Google, keep as many boards as you like, and switch between them.
   (no sign-in). Handy for trying changes before you push them.
 
 Everyone who signs in gets their own private boards. The database rules only ever return a
-person's own boards, and photos sit in a private bucket that is shown through short-lived links.
+person's own boards, and photos sit in a private bucket that is shown through signed links that expire after a week.
 
 ## Put it online
 
@@ -90,8 +90,14 @@ Never put the secret or service_role key in this repo.
   or drop a picture onto the card.
 - **Limits:** photos up to 15 MB each (they're shrunk to 1800 px before upload). The free plan
   includes 1 GB of file storage and a 500 MB database.
-- **Closing the tab** right after an edit (within about half a second) can lose that last edit on
-  the live site. Wait for the dot in the top-right to turn green.
+- **Closing the tab** right after an edit: the page hands its last save to the browser on the way
+  out, so it normally still lands. Browsers only allow that for small saves (about 64 KB), so on a
+  very large board wait for the dot in the top-right to turn green.
+- **Two tabs or devices:** where you are looking (pan and zoom) is remembered per browser and no
+  longer counts as a change. When you come back to a tab, it loads anything saved elsewhere. If both
+  copies were edited, the second one to save is told, and can keep its version as a separate board.
+- **After changing `supabase/functions/link-preview/index.ts`**, deploy it again: open the function
+  in the dashboard, **Code** tab, paste the file, **Deploy updates**.
 
 ## Run it on your computer
 
@@ -108,7 +114,7 @@ Press **?** on the board for the full list. The basics:
 - Click the board name (top-left) or press **B** to switch boards, make a new one, rename or delete
 - Drag empty cork to move, pinch or ⌘ + scroll to zoom, **F** to fit everything
 - Double-click the cork for a note; paste (⌘V) a link or image anywhere
-- Select a link card and use **A− / A+** to change its text size, or drag its corner to resize the whole card
+- Select a note or a link card and use **A− / A+** to change its text size, or drag its corner to resize it
 - Drag from a pin onto another item to tie red string
 - **/** to search, **⌘Z** to undo
 

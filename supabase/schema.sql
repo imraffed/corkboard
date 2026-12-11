@@ -51,7 +51,7 @@ create trigger boards_touch before update on public.boards
 
 -- ---------- photos and link thumbnails ----------
 -- A private bucket. Files live under <user id>/..., and each person can only reach their own folder.
--- The page shows them through short-lived signed links.
+-- The page shows them through signed links that expire after a week.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('corkboard', 'corkboard', false, 15728640,
         array['image/jpeg','image/png','image/gif','image/webp','image/svg+xml',
