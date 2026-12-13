@@ -188,6 +188,56 @@ button.tape:hover{background:#2c241e}
 .fine{font-size:14px;color:var(--muted)}
 .chk{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:15px!important;margin:14px 0 0!important;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--yarn)}
+/* presentation: setup panel, stop frames (only while setting up), and the show itself */
+#showP{top:66px;right:16px;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 290px);display:flex;flex-direction:column;overflow:hidden}
+#showP[hidden]{display:none}
+#showP .srow{display:flex;gap:8px;align-items:center;padding:0 14px 8px}
+#showP .srow.foot{padding:10px 14px 14px;border-top:1px solid #e7dcc6;margin-top:auto}
+#showP select,#showP #showName{flex:1;height:36px;padding:0 8px;font:15px system-ui,sans-serif;border:1px solid #cdbd9f;border-radius:8px;background:#fff;color:var(--ink)}
+#showP #showName{flex:none;margin:0 14px 8px}
+.btn.sm{height:34px;padding:0 11px;font-size:13.5px;white-space:nowrap}
+#stopList{overflow:auto;padding:0 8px 6px;min-height:40px}
+#stopList .fine{padding:6px 8px;margin:0}
+.stop{display:flex;align-items:center;gap:6px;padding:5px;border-radius:9px;cursor:pointer}
+.stop:hover{background:#f1e8d6}
+.stop.on{background:#ecdcbc}
+.stop.over{box-shadow:inset 0 2px 0 var(--yarn)}
+.stop .sn{flex:none;width:20px;text-align:center;font:400 15px "Special Elite",Georgia,serif;color:var(--muted)}
+.stop canvas{flex:none;width:64px;height:40px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.stop .snm{flex:1;height:30px;border:1px solid transparent;background:none;border-radius:6px;padding:0 5px;font:14.5px system-ui,sans-serif;color:var(--ink)}
+.stop .snm:hover,.stop .snm:focus{border-color:#cdbd9f;background:#fff}
+.stop .bic{width:28px;height:28px}
+.stop .bic svg{width:15px;height:15px}
+#showSet{padding:0 14px 6px;font-size:14px}
+#showSet summary{cursor:pointer;color:var(--muted);padding:4px 0}
+#showSet label{display:flex;align-items:center;gap:8px;margin:7px 0;color:var(--ink)}
+#showSet label.num{justify-content:space-between}
+#showSet input[type=number]{width:70px;height:32px;border:1px solid #cdbd9f;border-radius:6px;padding:0 6px;font:14px system-ui,sans-serif}
+#showSet input[type=checkbox]{width:17px;height:17px;accent-color:var(--yarn)}
+#showSet input[type=range]{flex:1;accent-color:var(--yarn)}
+#frames{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;--inv:1}
+#frames[hidden]{display:none}
+.frame{position:absolute;border:calc(2px * var(--inv)) dashed rgba(255,255,255,.85);border-radius:calc(6px * var(--inv));box-shadow:0 0 0 calc(1px * var(--inv)) rgba(31,24,19,.55)}
+.frame.on{border-style:solid;border-color:#fff;box-shadow:0 0 0 calc(2px * var(--inv)) var(--yarn)}
+.frame .fl{position:absolute;left:calc(-2px * var(--inv));bottom:100%;margin-bottom:calc(4px * var(--inv));background:#16120f;color:#f6f1e6;font:calc(14px * var(--inv))/1 "Special Elite",Georgia,serif;padding:calc(6px * var(--inv)) calc(9px * var(--inv)) calc(5px * var(--inv));border-radius:calc(3px * var(--inv));white-space:nowrap;pointer-events:auto;cursor:grab;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.frame.on .fl{background:var(--yarn)}
+.frame .fr{position:absolute;right:calc(-9px * var(--inv));bottom:calc(-9px * var(--inv));width:calc(18px * var(--inv));height:calc(18px * var(--inv));border-radius:50%;background:#fff;border:calc(2px * var(--inv)) solid var(--walnut);pointer-events:auto;cursor:nwse-resize}
+#dim{position:fixed;display:none;pointer-events:none;z-index:20;border-radius:10px;box-shadow:0 0 90px 200vmax rgba(12,6,0,var(--d,.45))}
+#phud{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:2px;padding:4px;background:rgba(31,24,19,.92);border-radius:12px;color:var(--cink);transition:opacity .35s;white-space:nowrap;max-width:calc(100vw - 16px)}
+#phud.idle{opacity:0}
+#phud button{height:38px;min-width:38px;padding:0 10px;border:0;background:none;color:inherit;border-radius:8px;font-size:17px;cursor:pointer}
+#phud button:hover{background:var(--walnut2)}
+#phud span{padding:0 10px;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+body.presenting .ui,body.presenting #sb,body.presenting #showP,body.presenting #frames,body.presenting #empty,body.presenting #boards,body.presenting #acctMenu{display:none!important}
+body.presenting #dim{display:block}
+body.presenting #phud{display:flex}
+body.presenting #vp,body.presenting #vp .it{cursor:default}
+body.presenting.quiet,body.presenting.quiet #vp,body.presenting.quiet #vp .it{cursor:none}
+.optrow{display:flex;flex-direction:column;gap:8px;margin:0 0 14px}
+.card label.opt{display:flex;align-items:center;gap:9px;color:var(--ink);font-size:15px;margin:0;cursor:pointer}
+.card label.opt input{width:18px;height:18px;accent-color:var(--yarn)}
+.card label.opt.dis{opacity:.45;cursor:default}
+.card select{height:42px;padding:0 10px;font:15px system-ui,sans-serif;border:1px solid #bba98c;border-radius:8px;background:#fff;color:var(--ink)}
 @media (max-width:1180px){.tray{left:16px;transform:none}}
 @media (max-width:900px){.tray kbd{display:none}.tray button{padding:0 11px}}
 @media (max-width:700px){
@@ -202,10 +252,11 @@ button.tape:hover{background:#2c241e}
   #st{padding:0 12px;width:auto}
   #q{width:230px}
   #boards{top:112px;left:10px;width:calc(100vw - 20px)}
+  #showP{top:112px;right:10px;width:calc(100vw - 20px);max-height:calc(100vh - 260px)}
   .keys{grid-template-columns:minmax(0,1fr)}
   .keys dd{margin-bottom:6px}
 }
-@media (prefers-reduced-motion:reduce){#toast{transition:none}.link .ph.load{animation:none}}
+@media (prefers-reduced-motion:reduce){#phud{transition:none}#toast{transition:none}.link .ph.load{animation:none}}
 </style>
 </head>
 <body>
@@ -213,7 +264,10 @@ button.tape:hover{background:#2c241e}
   <div id="world"></div>
   <svg id="ink" aria-hidden="true"><defs id="defs"></defs><g id="wg"><g id="gS"></g><path id="tmp" style="display:none"/><g id="gP"></g></g></svg>
   <div id="tags"></div>
+  <div id="frames" hidden></div>
 </div>
+<div id="dim"></div>
+<div id="phud" role="toolbar" aria-label="Presentation controls"><button data-p="prev" aria-label="Previous stop">‹</button><span id="pinfo"></span><button data-p="play" aria-label="Play or pause">▶</button><button data-p="next" aria-label="Next stop">›</button><button data-p="exit" aria-label="End presentation">✕</button></div>
 <div class="vig"></div>
 <div id="mq"></div>
 <div id="empty">Double-click the cork to write a note.<br>Paste a link or drop a photo anywhere.</div>
@@ -252,7 +306,26 @@ button.tape:hover{background:#2c241e}
   <button id="bUndo" aria-label="Undo" title="Undo (⌘Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 0 1 0 10h-2"/></svg></button>
   <button id="bRedo" aria-label="Redo" title="Redo (⇧⌘Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l5 5-5 5"/><path d="M20 12H9a5 5 0 0 0 0 10h2"/></svg></button>
   <button id="bFit" title="Fit everything (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Fit <kbd>F</kbd></button>
+  <span class="sep"></span>
+  <button id="bShow" title="Presentation (T)" aria-controls="showP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/></svg>Present</button>
+  <button id="bExport" title="Save a picture of the board (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
 </nav>
+
+<aside class="pop" id="showP" hidden aria-label="Presentation">
+  <div class="bh"><h2>Presentation</h2><button class="bic" id="showClose" aria-label="Close" title="Close">✕</button></div>
+  <div class="srow"><select id="showSel" aria-label="Which presentation"></select><button class="btn sm" id="showNew" title="Start another presentation on this board">New</button><button class="bic" id="showDel" aria-label="Delete this presentation" title="Delete this presentation"></button></div>
+  <input id="showName" type="text" maxlength="80" placeholder="Presentation name" aria-label="Presentation name" autocomplete="off">
+  <div class="srow"><button class="btn sm" id="stopAdd" title="Make a stop of what is on screen now">Add stop here</button><button class="btn sm" id="stopAddSel" title="Make a stop that frames the selected items">From selection</button></div>
+  <div id="stopList"></div>
+  <details id="showSet"><summary>Playback settings</summary>
+    <label><input type="checkbox" id="setAuto"> Advance on its own</label>
+    <label class="num">Seconds on each stop <input type="number" id="setDwell" min="1" max="600" step="0.5"></label>
+    <label class="num">Seconds to travel between stops <input type="number" id="setMove" min="0" max="20" step="0.1"></label>
+    <label>Dim around the stop <input type="range" id="setDim" min="0" max="85" step="5"> <output id="setDimO"></output></label>
+    <label><input type="checkbox" id="setLoop"> Start over after the last stop</label>
+  </details>
+  <div class="srow foot"><button class="btn pri" id="showPlay">Present</button><span id="showExtra"></span></div>
+</aside>
 
 <div class="ui map">
   <canvas id="mm" aria-label="Map of the board. Click to jump."></canvas>
@@ -305,6 +378,10 @@ button.tape:hover{background:#2c241e}
       <dt>Photos</dt><dd>Paste, drop, or press P. You can drag images straight from other web pages. Double-click a photo to caption it.</dd>
       <dt>Red string</dt><dd>Drag from an item's pin onto another item. Or Shift-click several items and press S to string them in that order. Click a string to recolour, label or delete it.</dd>
       <dt>Select</dt><dd>Shift-drag over the cork to select an area. ⌘D duplicates, Delete removes.</dd>
+      <dt>Layers</dt><dd>Items stay on the layer you put them on, so things can pile up. Use the arrows in the toolbar, or [ and ] (with Shift for all the way), to move the selection up or down. Click the same spot again to reach what is underneath.</dd>
+      <dt>Size</dt><dd>Drag an item's corner to scale all of it. A− / A+ change just the text, with no upper limit; click the number between them to type a size. On a note, the side and bottom handles change its shape. With several items selected, Match size and Match text copy the first one you picked.</dd>
+      <dt>Present</dt><dd>Press T to set up stops: frame part of the board and choose Add stop here. Present glides from stop to stop with the arrow keys, Space or a click; Esc ends it. Playback settings has timing, dimming and auto-advance.</dd>
+      <dt>Export</dt><dd>Press E to save the board, the current view, or the selection as a PNG. Each stop can be saved as its own picture.</dd>
       <dt>Find</dt><dd>Press / to search every note, link and caption on this board.</dd>
       <dt>Undo</dt><dd>⌘Z, and ⇧⌘Z to redo.</dd>
     </dl>
@@ -312,6 +389,22 @@ button.tape:hover{background:#2c241e}
     <p class="fine" id="saveNote" style="margin-top:12px">Your boards save automatically.</p>
     <div class="row"><button class="btn warn" id="clearBtn">Clear this board</button><span class="grow"></span><button class="btn pri" data-close>Done</button></div>
   </div>
+</div>
+
+<div class="dlg" id="dlgExport">
+  <form class="card" id="exportForm">
+    <h2>Save a picture</h2>
+    <div class="optrow" role="radiogroup" aria-label="What to include">
+      <label class="opt"><input type="radio" name="exWhat" value="all" checked> The whole board</label>
+      <label class="opt"><input type="radio" name="exWhat" value="view"> What's on screen now</label>
+      <label class="opt" id="exSelL"><input type="radio" name="exWhat" value="sel"> Only the selected items</label>
+    </div>
+    <label class="opt" style="margin-bottom:14px"><input type="checkbox" id="exCork" checked> Cork background</label>
+    <label for="exScale">Sharpness</label>
+    <select id="exScale"><option value="1">Normal</option><option value="2" selected>Double, for printing or zooming in</option><option value="3">Triple</option></select>
+    <p class="fine" id="exInfo" style="margin-top:12px"></p>
+    <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="exGo">Save PNG</button></div>
+  </form>
 </div>
 
 <div class="dlg" id="dlgStale">
@@ -344,7 +437,7 @@ button.tape:hover{background:#2c241e}
 <script>
 {
 const $ = (s, r = document) => r.querySelector(s);
-const vp = $('#vp'), world = $('#world'), tagsEl = $('#tags'), wg = $('#wg'), gS = $('#gS'), gP = $('#gP'), tmp = $('#tmp'), sb = $('#sb'), mq = $('#mq');
+const vp = $('#vp'), world = $('#world'), tagsEl = $('#tags'), framesEl = $('#frames'), wg = $('#wg'), gS = $('#gS'), gP = $('#gP'), tmp = $('#tmp'), sb = $('#sb'), mq = $('#mq');
 const boardsEl = $('#boards'), blist = $('#blist'), bq = $('#bq'), acctMenu = $('#acctMenu');
 const NOTE = {yellow:'#fde66b', pink:'#f7a8c6', blue:'#a3d4f4', green:'#bde49f', orange:'#ffc376', white:'#fbfaf4'};
 const YARN = {red:'#c1121f', black:'#2b2421', blue:'#1f4fd1', green:'#2c7a35', yellow:'#e2a400'};
@@ -356,9 +449,10 @@ const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/
 const HASH_RE = /^#b-([A-Za-z0-9-]{8,40})$/;
 
 let store = null, boardId = null, boardTitle = '', rev = 0, conflicted = false, boardList = [];
-let B = {items:[], strings:[], view:{x:0, y:0, s:1}, z:1};
+let B = {items:[], strings:[], shows:[], view:{x:0, y:0, s:1}, z:1};
 let sel = new Set(), selStr = null, editing = null, linking = null, G = null, pinch = null, space = false;
 let lastColor = 'yellow', lastYarn = 'red';
+let P = null;                      // the running presentation, if any
 const els = new Map(), pinEls = new Map(), strEls = new Map(), tagEls = new Map(), mids = new Map(), inflight = new Set(), ptrs = new Map();
 const urls = new Map(), triedRefs = new Set();
 const mouse = {x: innerWidth / 2, y: innerHeight / 2, over: false};
@@ -635,7 +729,8 @@ function draw() {
 let lastS = 0;
 function applyView() {
   const {x, y, s} = B.view, T = `translate(${x}px,${y}px) scale(${s})`;
-  world.style.transform = T; tagsEl.style.transform = T;
+  world.style.transform = T; tagsEl.style.transform = T; framesEl.style.transform = T; framesEl.style.setProperty('--inv', (1 / s).toFixed(4));
+  if (P) aimDim();
   wg.setAttribute('transform', `translate(${x} ${y}) scale(${s})`);
   const bs = 384 * clamp(s, .3, 2.4);
   vp.style.backgroundSize = `${bs}px ${bs}px`;
@@ -650,17 +745,17 @@ function zoomAt(sx, sy, f) {
   applyView(); saveView();
 }
 let flyRaf = 0;
-function flyTo(t, animate = true) {
+function flyTo(t, animate = true, D = 450, arc = 0, done) {
   cancelAnimationFrame(flyRaf);
-  if (!animate || RM) { B.view = {...t}; applyView(); saveView(); return; }
-  const f = {...B.view}, t0 = performance.now(), D = 450, W = innerWidth / 2, H = innerHeight / 2;
+  if (!animate || RM || !(D > 0)) { B.view = {...t}; applyView(); saveView(); done?.(); return; }
+  const f = {...B.view}, t0 = performance.now(), W = innerWidth / 2, H = innerHeight / 2;
   const cF = {x: (W - f.x) / f.s, y: (H - f.y) / f.s}, cT = {x: (W - t.x) / t.s, y: (H - t.y) / t.s};
   const step = now => {
     const p = Math.min(1, (now - t0) / D), e = p < .5 ? 4 * p * p * p : 1 - (2 - 2 * p) ** 3 / 2;
-    const s = Math.exp(Math.log(f.s) + (Math.log(t.s) - Math.log(f.s)) * e);
+    const s = Math.exp(Math.log(f.s) + (Math.log(t.s) - Math.log(f.s)) * e - arc * Math.sin(Math.PI * e));
     const cx = cF.x + (cT.x - cF.x) * e, cy = cF.y + (cT.y - cF.y) * e;
     B.view = {s, x: W - cx * s, y: H - cy * s}; applyView();
-    if (p < 1) flyRaf = requestAnimationFrame(step); else saveView();
+    if (p < 1) flyRaf = requestAnimationFrame(step); else { saveView(); done?.(); }
   };
   flyRaf = requestAnimationFrame(step);
 }
@@ -688,18 +783,18 @@ function fitTo(ids, animate = true, maxS = 1.25) {
 /* ---------- history + saving ---------- */
 const U = [], R = [];
 let last = '';
-const snap = () => JSON.stringify({items: B.items, strings: B.strings});
+const snap = () => JSON.stringify({items: B.items, strings: B.strings, shows: B.shows});
 function commit() {
   const now = snap(); if (now === last) return;
   U.push(last); if (U.length > 200) U.shift(); R.length = 0; last = now; updUR(); save();
 }
 function silent() { last = snap(); save(); }
-function restore(s) { const o = JSON.parse(s); B.items = o.items; B.strings = o.strings; sel.clear(); selStr = null; linking = null; renderAll(); save(); }
+function restore(s) { const o = JSON.parse(s); B.items = o.items; B.strings = o.strings; B.shows = o.shows || []; sel.clear(); selStr = null; linking = null; renderAll(); paintShow(); save(); }
 function undo() { finishEdit(); settle(); if (!U.length) return; R.push(last); last = U.pop(); restore(last); updUR(); }
 function redo() { finishEdit(); settle(); if (!R.length) return; U.push(last); last = R.pop(); restore(last); updUR(); }
 const updUR = () => { $('#bUndo').disabled = !U.length; $('#bRedo').disabled = !R.length; };
 
-const doc = () => ({items: B.items, strings: B.strings, view: B.view, z: B.z, lastColor, lastYarn});
+const doc = () => ({items: B.items, strings: B.strings, shows: B.shows, view: B.view, z: B.z, lastColor, lastYarn});
 function summarize(b) {
   const index = new Map(), sketch = [];
   for (const i of b.items.slice(0, 250)) { index.set(i.id, sketch.length); sketch.push([Math.round(i.x), Math.round(i.y), Math.round(i.w), Math.round(i.h), i.type === 'note' ? i.color : i.type]); }
@@ -720,7 +815,7 @@ function save(delay = 500) {
    real edit, so another device opens the board somewhere sensible. Panning alone saves nothing to the server. */
 const viewKey = id => 'corkboard.view.' + id;
 let viewT = 0;
-function writeView() { clearTimeout(viewT); viewT = 0; if (!boardId) return; try { localStorage.setItem(viewKey(boardId), JSON.stringify(B.view)); } catch {} }
+function writeView() { clearTimeout(viewT); viewT = 0; if (!boardId || P) return; try { localStorage.setItem(viewKey(boardId), JSON.stringify(B.view)); } catch {} }
 const saveView = () => { if (!viewT) viewT = setTimeout(writeView, 300); };
 function readView(id) {
   try {
@@ -771,7 +866,7 @@ async function checkStale() {
   const id = boardId, ticket = opening;
   let r; try { r = await store.peekRev(id); } catch { return; }
   if (id !== boardId || ticket !== opening || !(r > rev) || saveP || conflicted) return;
-  if (dirty || editing || G || linking || pinch) return;
+  if (dirty || editing || G || linking || pinch || P) return;
   if (await openBoard(id, true)) toast('Updated with changes from another tab or device.');
 }
 
@@ -1081,6 +1176,7 @@ function stackAt(x, y) {
 }
 let cycleT = 0;
 vp.addEventListener('pointerdown', e => {
+  if (P) { e.preventDefault(); if (e.button === 0) pGo(e.clientX < innerWidth * .2 ? -1 : 1); return; }
   clearTimeout(cycleT);
   closePops();
   ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
@@ -1214,6 +1310,7 @@ function up(e) {
 addEventListener('pointerup', up);
 addEventListener('pointercancel', up);
 vp.addEventListener('dblclick', e => {
+  if (P) return;
   clearTimeout(cycleT);
   const t = e.target;
   if (t.closest(editableSel) || t.closest('a') || t.closest('.pin')) return;
@@ -1231,7 +1328,7 @@ function editItem(it) {
   else startEdit(it, 'title', '.tt');
 }
 vp.addEventListener('wheel', e => {
-  e.preventDefault();
+  e.preventDefault(); if (P) return;
   if (e.ctrlKey || e.metaKey || wheelZoom || e.deltaMode === 1) {
     const d = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
     zoomAt(e.clientX, e.clientY, Math.exp(-d * (e.ctrlKey && Math.abs(d) < 50 ? .011 : .0022)));
@@ -1242,6 +1339,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 
 /* ---------- keyboard ---------- */
 document.addEventListener('keydown', e => {
+  if (P) { pKey(e); return; }
   if (editing) {
     if (e.key === 'Escape' || (e.key === 'Enter' && (editing.field !== 'text' || e.metaKey || e.ctrlKey))) { e.preventDefault(); editing.t.blur(); }
     return;
@@ -1273,6 +1371,7 @@ document.addEventListener('keydown', e => {
   }
   const at = mouseWorld();
   const acts = {
+    t: toggleShow, e: openExport,
     n: () => addNote(at.x, at.y), l: openLink, p: () => $('#fileIn').click(), s: stringTool, b: toggleBoards,
     f: () => fitTo(sel.size ? [...sel] : null), 0: () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / B.view.s),
     '=': () => zoomAt(innerWidth / 2, innerHeight / 2, 1.25), '+': () => zoomAt(innerWidth / 2, innerHeight / 2, 1.25), '-': () => zoomAt(innerWidth / 2, innerHeight / 2, .8),
@@ -1284,7 +1383,7 @@ addEventListener('blur', () => { space = false; vp.classList.remove('space'); })
 
 /* ---------- paste + drop ---------- */
 document.addEventListener('paste', e => {
-  if (editing || !boardId || document.querySelector('.dlg.open')) return;
+  if (editing || !boardId || P || document.querySelector('.dlg.open')) return;
   const t = e.target;
   if (t.closest?.('input,textarea') || t.isContentEditable) return;
   const dt = e.clipboardData; if (!dt) return;
@@ -1306,7 +1405,7 @@ vp.addEventListener('dragover', e => {
 vp.addEventListener('dragleave', e => { if (!vp.contains(e.relatedTarget)) markTarget(null); });
 vp.addEventListener('drop', e => {
   e.preventDefault(); markTarget(null);
-  if (!boardId) return;
+  if (!boardId || P) return;
   const at = toWorld(e.clientX, e.clientY), dt = e.dataTransfer;
   const card = e.target.closest?.('.it.link'), link = card ? byId(card.dataset.id) : null;
   if (dt.files?.length) { addFiles(dt.files, at, link); return; }
@@ -1525,13 +1624,13 @@ async function openBoard(id, replace = false) {
   writeView(); cancelAnimationFrame(flyRaf); G = null; pinch = null; clearTimeout(saveT); saveT = 0;
   sel = new Set(); selStr = null; U.length = 0; R.length = 0; conflicted = false; dirty = false; inflight.clear(); triedRefs.clear(); resigned.clear();
   for (const m of [els, pinEls, strEls, tagEls]) { for (const el of m.values()) el.remove(); m.clear(); }
-  q.value = ''; res.style.display = 'none';
+  q.value = ''; res.style.display = 'none'; showId = null; curStop = null;
   boardId = id; boardTitle = d.title || 'Untitled board'; rev = +d.rev || 0;
   B = normalize(d);
   B.view = readView(id) || B.view;
   const hadView = !!B.view;
   if (!hadView) B.view = {x: innerWidth / 2, y: innerHeight / 2, s: 1};
-  lastS = 0; renderAll(); applyView();
+  lastS = 0; renderAll(); applyView(); paintShow();
   if (!hadView) fitTo(null, false, 1);
   last = snap(); updUR(); status('Saved'); setTitle();
   const h = '#b-' + id;
@@ -1555,7 +1654,13 @@ function normalize(d) {
   const v = d?.view && Number.isFinite(+d.view.s) ? {x: num(d.view.x, 0), y: num(d.view.y, 0), s: clamp(+d.view.s, MIN, MAX)} : null;
   if (NOTE[d?.lastColor]) lastColor = d.lastColor;
   if (YARN[d?.lastYarn]) lastYarn = d.lastYarn;
-  return {items, strings, view: v, z: Math.max(num(d?.z, 1), ...items.map(i => i.z), 1)};
+  const shows = (Array.isArray(d?.shows) ? d.shows : []).filter(sh => sh && typeof sh === 'object').slice(0, 50).map(sh => ({
+    id: String(sh.id || uid()), name: String(sh.name || 'Presentation').slice(0, 80), auto: !!sh.auto, loop: !!sh.loop,
+    dwell: clamp(num(sh.dwell, 6), 1, 600), move: clamp(num(sh.move, 1.4), 0, 20), dim: clamp(num(sh.dim, .45), 0, .85),
+    stops: (Array.isArray(sh.stops) ? sh.stops : []).filter(t => t && [t.x, t.y, t.w, t.h].every(v => Number.isFinite(+v)) && +t.w > 0 && +t.h > 0).slice(0, 300)
+      .map(t => ({id: String(t.id || uid()), name: String(t.name || '').slice(0, 80), x: +t.x, y: +t.y, w: +t.w, h: +t.h})),
+  }));
+  return {items, strings, shows, view: v, z: Math.max(num(d?.z, 1), ...items.map(i => i.z), 1)};
 }
 
 /* ---------- sign-in + account ---------- */
@@ -1637,7 +1742,417 @@ $('#clearBtn').onclick = e => {
   commit(); renderAll(); closeDlgs(); flyTo({x: innerWidth / 2, y: innerHeight / 2, s: 1});
   toast('Board cleared. ⌘Z brings it back.');
 };
-addEventListener('resize', () => { applyView(); sched(); });
+addEventListener('resize', () => { if (P) pAim(false); applyView(); sched(); });
+
+/* ---------- pictures of the board (PNG) ---------- */
+/* The board is drawn by handing the browser the same HTML it shows on screen, wrapped in an SVG,
+   with fonts and photos embedded so nothing has to be fetched while it is drawn. */
+const SHOT_MAX_SIDE = 12000, SHOT_MAX_AREA = 80e6;
+const asDataUrl = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+const shotCache = new Map();
+function shotImage(src, px) {            // a picture as a data URL, no bigger than it will be drawn
+  const want = Math.min(2400, Math.max(64, 2 ** Math.ceil(Math.log2(Math.max(1, px))))), key = src + '|' + want;
+  if (shotCache.size > 400) shotCache.clear();
+  if (!shotCache.has(key)) shotCache.set(key, (async () => {
+    try {
+      const blob = await (await fetch(src)).blob();
+      if (blob.type === 'image/svg+xml') return await asDataUrl(blob);
+      const bmp = await createImageBitmap(blob), k = Math.min(1, want / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+      return c.toDataURL(blob.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp', .9);
+    } catch { return ''; }
+  })());
+  return shotCache.get(key);
+}
+let fontCssP = null;
+function fontCss() {                     // the handwriting and typewriter fonts, embedded
+  return fontCssP ||= (async () => {
+    try {
+      const href = document.querySelector('link[href*="fonts.googleapis.com/css"]').href;
+      const css = await (await fetch(href)).text();
+      const faces = (css.match(/@font-face\s*{[^}]*}/g) || []).filter(f => /U\+0000-00FF|U\+0100/i.test(f) || !/unicode-range/.test(f));
+      let out = '';
+      for (const f of faces) {
+        const u = (f.match(/url\((https:[^)]+)\)/) || [])[1]; if (!u) continue;
+        const data = await asDataUrl(await (await fetch(u)).blob());
+        out += f.replace(u, data);
+      }
+      return out;
+    } catch { return ''; }
+  })();
+}
+let tileCv = null;
+function shotStrings(only, sw) {
+  const idx = new Map(B.items.map(i => [i.id, i])); let out = '';
+  for (const st of B.strings) {
+    const a = idx.get(st.a), b = idx.get(st.b); if (!a || !b || (only && !(only.has(a.id) && only.has(b.id)))) continue;
+    const d = curve(pinPos(a), pinPos(b)).d, base = `d="${d}" fill="none" stroke-linecap="round"`;
+    out += `<path ${base} stroke="rgba(45,20,0,.3)" stroke-width="${sw}" transform="translate(2 4)"/><path ${base} stroke="${YARN[st.color] || YARN.red}" stroke-width="${sw}"/>` +
+      `<path ${base} stroke="rgba(255,255,255,.3)" stroke-width="${(sw * .35).toFixed(2)}" stroke-dasharray="${(sw * .9).toFixed(2)} ${(sw * 1.3).toFixed(2)}"/>`;
+  }
+  return out;
+}
+/* Draws a region of the board (board coordinates) onto a new canvas. scale is canvas pixels per board
+   pixel; it is lowered when the picture would be bigger than browsers allow. only: a Set of item ids. */
+async function snapshot(region, {scale = 2, cork = true, only = null} = {}) {
+  const W = region.x1 - region.x0, H = region.y1 - region.y0;
+  if (!(W > 0 && H > 0)) throw new Error('Nothing to draw.');
+  const lim = Math.min(SHOT_MAX_SIDE / W, SHOT_MAX_SIDE / H, Math.sqrt(SHOT_MAX_AREA / (W * H)));
+  const s = Math.min(scale, lim), cw = Math.max(1, Math.round(W * s)), ch = Math.max(1, Math.round(H * s));
+  const root = document.createElement('div');
+  root.style.cssText = `position:relative;width:${cw}px;height:${ch}px;overflow:hidden;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#231c16`;
+  const stage = document.createElement('div');
+  stage.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:translate(${(-region.x0 * s).toFixed(2)}px,${(-region.y0 * s).toFixed(2)}px) scale(${s})`;
+  const pile = document.createElement('div');      // its own stacking layer, so string and labels sit on top as they do on screen
+  pile.style.cssText = 'position:absolute;left:0;top:0;z-index:0';
+  stage.appendChild(pile);
+  const jobs = []; let missing = 0;
+  for (const it of [...B.items].sort((a, b) => a.z - b.z)) {
+    const el = els.get(it.id); if (!el || (only && !only.has(it.id))) continue;
+    const pad = Math.max(it.w, it.h) * .3 + 40;
+    if (it.x - pad > region.x1 || it.x + it.w + pad < region.x0 || it.y - pad > region.y1 || it.y + it.h + pad < region.y0) continue;
+    const c = el.cloneNode(true);
+    c.classList.remove('sel', 'off', 'drag', 'tgt', 'editing');
+    c.querySelectorAll('.rs,.rw,.rh').forEach(n => n.remove());
+    c.querySelectorAll('[contenteditable]').forEach(n => n.removeAttribute('contenteditable'));
+    c.querySelectorAll('img').forEach(img => {
+      const src = img.getAttribute('src'); img.removeAttribute('loading'); img.removeAttribute('decoding');
+      const need = Math.max(it.w, it.h) * s * (img.closest('.ft') ? .12 : 1);
+      jobs.push(shotImage(src, need).then(d => { if (d) img.setAttribute('src', d); else { missing++; img.remove(); } }));
+    });
+    pile.appendChild(c);
+  }
+  const ink = document.createElement('div');
+  ink.innerHTML = `<svg xmlns="${SVGNS}" width="1" height="1" style="position:absolute;left:0;top:0;z-index:1;overflow:visible"><defs>${$('#defs').innerHTML}</defs>${shotStrings(only, Math.max(3, 2.2 / s))}</svg>`;
+  stage.appendChild(ink.firstChild);
+  const idx = new Map(B.items.map(i => [i.id, i]));
+  for (const st of B.strings) {
+    const t = tagEls.get(st.id); if (!t || !st.label) continue;
+    if (only && !(only.has(st.a) && only.has(st.b))) continue;
+    const c = t.cloneNode(true); c.classList.remove('sel'); c.removeAttribute('contenteditable'); c.style.zIndex = 2; stage.appendChild(c);
+  }
+  root.appendChild(stage);
+  const [fonts] = await Promise.all([fontCss(), ...jobs]);
+  const style = document.createElement('style');
+  style.textContent = document.querySelector('style').textContent + fonts;
+  root.prepend(style);
+  const xml = new XMLSerializer().serializeToString(root);
+  const svg = `<svg xmlns="${SVGNS}" width="${cw}" height="${ch}"><foreignObject x="0" y="0" width="100%" height="100%">${xml}</foreignObject></svg>`;
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const canvas = document.createElement('canvas'); canvas.width = cw; canvas.height = ch;
+  const g = canvas.getContext('2d');
+  if (cork) {
+    tileCv ||= corkTile();
+    const k = clamp(s, .3, 2.4) / 2;             // the tile is drawn at twice its size, like the page does
+    g.save(); g.translate(-region.x0 * s, -region.y0 * s); g.scale(k, k);
+    g.fillStyle = g.createPattern(tileCv, 'repeat');
+    g.fillRect(region.x0 * s / k, region.y0 * s / k, cw / k + 2, ch / k + 2); g.restore();
+  }
+  g.drawImage(img, 0, 0, cw, ch);
+  return {canvas, scale: s, reduced: s < scale - 1e-6, missing};
+}
+const fileName = t => (t || 'corkboard').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'corkboard';
+function saveCanvas(canvas, name) {
+  return new Promise((ok, no) => canvas.toBlob(blob => {
+    if (!blob) return no(new Error('The picture was too large for this browser.'));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.png';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); ok();
+  }, 'image/png'));
+}
+function shotRegion(kind) {
+  if (kind === 'view') { const a = toWorld(0, 0), b = toWorld(innerWidth, innerHeight); return {x0: a.x, y0: a.y, x1: b.x, y1: b.y}; }
+  const its = kind === 'sel' ? [...sel].map(byId).filter(Boolean) : B.items; if (!its.length) return null;
+  const b = bbox(its), pad = kind === 'sel' ? 45 : 80;
+  return {x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad};
+}
+const exWhat = () => document.querySelector('input[name=exWhat]:checked').value;
+function exInfo() {
+  const r = shotRegion(exWhat()), el = $('#exInfo'), go = $('#exGo');
+  if (!r) { el.textContent = 'There is nothing on this board yet.'; go.disabled = true; return; }
+  go.disabled = false;
+  const W = r.x1 - r.x0, H = r.y1 - r.y0, want = +$('#exScale').value;
+  const s = Math.min(want, SHOT_MAX_SIDE / W, SHOT_MAX_SIDE / H, Math.sqrt(SHOT_MAX_AREA / (W * H)));
+  el.textContent = `${Math.round(W * s).toLocaleString()} × ${Math.round(H * s).toLocaleString()} pixels.` +
+    (s < want - 1e-6 ? ` This area is too large for the sharpness you picked, so it will be saved at ${Math.round(s * 100)}% instead. Export a smaller area for more detail.` : '');
+}
+function openExport() {
+  if (!boardId) return;
+  finishEdit();
+  const hasSel = sel.size > 0, selIn = document.querySelector('input[name=exWhat][value=sel]');
+  selIn.disabled = !hasSel; $('#exSelL').classList.toggle('dis', !hasSel);
+  document.querySelector(`input[name=exWhat][value=${hasSel ? 'sel' : 'all'}]`).checked = true;
+  exInfo(); openDlg('dlgExport');
+}
+$('#exportForm').addEventListener('change', exInfo);
+$('#exportForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const kind = exWhat(), r = shotRegion(kind), go = $('#exGo'); if (!r) return;
+  go.disabled = true; go.textContent = 'Drawing…';
+  try {
+    const shot = await snapshot(r, {scale: +$('#exScale').value, cork: $('#exCork').checked, only: kind === 'sel' ? new Set(sel) : null});
+    await saveCanvas(shot.canvas, fileName(boardTitle));
+    closeDlgs();
+    toast(shot.missing ? `Saved. ${shot.missing} picture${shot.missing > 1 ? 's' : ''} couldn't be included.` : 'Saved to your downloads.', 4000);
+  } catch (err) { toast(`Couldn't make the picture (${err.message || 'unknown error'}).`, 5000); }
+  go.disabled = false; go.textContent = 'Save PNG';
+});
+$('#bExport').onclick = openExport;
+
+/* ---------- presentations ---------- */
+/* A presentation is an ordered list of stops. A stop is a rectangle of the board; presenting flies
+   the camera from one to the next. Stops are saved with the board and drawn on it only while the
+   Presentation panel is open. */
+const showP = $('#showP'), stopList = $('#stopList');
+let showId = null, curStop = null;
+const TARGET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2"/></svg>';
+const PICTURE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>';
+$('#showDel').innerHTML = TRASH;
+function curShow(make) {
+  let sh = B.shows.find(x => x.id === showId) || B.shows[0];
+  if (!sh && make) { sh = {id: uid(), name: 'Presentation', auto: false, loop: false, dwell: 6, move: 1.4, dim: .45, stops: []}; B.shows.push(sh); }
+  showId = sh ? sh.id : null;
+  return sh;
+}
+function stopThumb(cv, st) {
+  const dpr = devicePixelRatio || 1, W = 64, H = 40;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr); g.fillStyle = '#b98352'; g.fillRect(0, 0, W, H);
+  const k = Math.min(W / st.w, H / st.h), ox = (W - st.w * k) / 2 - st.x * k, oy = (H - st.h * k) / 2 - st.y * k;
+  for (const it of [...B.items].sort((a, b) => a.z - b.z)) {
+    if (it.x > st.x + st.w || it.x + it.w < st.x || it.y > st.y + st.h || it.y + it.h < st.y) continue;
+    g.fillStyle = it.type === 'note' ? NOTE[it.color] || NOTE.yellow : '#fbf9f2';
+    g.fillRect(ox + it.x * k, oy + it.y * k, Math.max(1.5, it.w * k), Math.max(1.5, it.h * k));
+  }
+}
+function paintShow() {
+  const open = !showP.hidden;
+  framesEl.hidden = !open; $('#bShow').classList.toggle('on', open);
+  if (!open) return;
+  const sh = curShow();
+  $('#showSel').innerHTML = B.shows.length ? B.shows.map(x => `<option value="${esc(x.id)}"${x.id === showId ? ' selected' : ''}>${esc(x.name)} (${x.stops.length})</option>`).join('') : '<option>No presentation yet</option>';
+  $('#showSel').disabled = B.shows.length < 2; $('#showDel').disabled = !sh;
+  const nm = $('#showName'); if (document.activeElement !== nm) nm.value = sh ? sh.name : ''; nm.disabled = !sh;
+  const stops = sh ? sh.stops : [];
+  if (curStop && !stops.some(t => t.id === curStop)) curStop = null;
+  if (!stopList.contains(document.activeElement) || stopList.children.length !== stops.length || !stops.length) {
+    stopList.innerHTML = stops.length ? stops.map((t, i) => `<div class="stop${t.id === curStop ? ' on' : ''}" data-id="${esc(t.id)}" draggable="true"><b class="sn">${i + 1}</b><canvas aria-hidden="true"></canvas>` +
+      `<input class="snm" value="${esc(t.name)}" maxlength="80" placeholder="Stop ${i + 1}" aria-label="Name of stop ${i + 1}">` +
+      `<button class="bic" data-act="frame" aria-label="Set stop ${i + 1} to what is on screen now" title="Set this stop to what is on screen now">${TARGET}</button>` +
+      `<button class="bic" data-act="png" aria-label="Save stop ${i + 1} as a picture" title="Save this stop as a PNG">${PICTURE}</button>` +
+      `<button class="bic" data-act="del" aria-label="Delete stop ${i + 1}" title="Delete this stop">${TRASH}</button></div>`).join('')
+      : '<p class="fine">No stops yet. Move the board so a section fills the screen, then choose Add stop here. Drag stops to reorder them.</p>';
+  } else stopList.querySelectorAll('.stop').forEach(r => r.classList.toggle('on', r.dataset.id === curStop));
+  stopList.querySelectorAll('.stop').forEach(r => { const t = stops.find(x => x.id === r.dataset.id); if (t) stopThumb(r.querySelector('canvas'), t); });
+  framesEl.innerHTML = stops.map((t, i) => `<div class="frame${t.id === curStop ? ' on' : ''}" data-id="${esc(t.id)}" style="left:${t.x}px;top:${t.y}px;width:${t.w}px;height:${t.h}px"><span class="fl">${i + 1}${t.name ? ' · ' + esc(t.name) : ''}</span><i class="fr"></i></div>`).join('');
+  $('#setAuto').checked = !!sh?.auto; $('#setLoop').checked = !!sh?.loop;
+  for (const [id, v] of [['setDwell', sh?.dwell ?? 6], ['setMove', sh?.move ?? 1.4]]) { const el = $('#' + id); if (document.activeElement !== el) el.value = v; }
+  $('#setDim').value = Math.round((sh?.dim ?? .45) * 100); $('#setDimO').textContent = $('#setDim').value + '%';
+  $('#showPlay').disabled = !stops.length;
+  document.dispatchEvent(new CustomEvent('corkboard:show'));
+}
+function toggleShow() {
+  if (!boardId) return;
+  closePops(); showP.hidden = !showP.hidden;
+  if (!showP.hidden) $('#showSet').open = false;
+  paintShow();
+}
+$('#bShow').onclick = toggleShow;
+$('#showClose').onclick = toggleShow;
+/* the camera position that frames a rectangle in the window, leaving room for whatever is on screen */
+function viewFor(r, m = {l: 0, t: 0, r: 0, b: 0}, fill = .94, maxS = 8) {
+  const W = innerWidth - m.l - m.r, H = innerHeight - m.t - m.b;
+  const s = clamp(Math.min(W / r.w, H / r.h) * fill, MIN / 4, maxS);
+  return {s, x: m.l + W / 2 - (r.x + r.w / 2) * s, y: m.t + H / 2 - (r.y + r.h / 2) * s};
+}
+const setupMargins = () => innerWidth > 900 ? {l: 30, t: 90, r: 380, b: 100} : {l: 10, t: 70, r: 10, b: 90};
+function addStop(rect) {
+  const sh = curShow(true);
+  const t = {id: uid(), name: '', x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h)};
+  const at = sh.stops.findIndex(x => x.id === curStop);
+  sh.stops.splice(at < 0 ? sh.stops.length : at + 1, 0, t);
+  curStop = t.id; commit(); paintShow();
+  stopList.querySelector('.stop.on')?.scrollIntoView({block: 'nearest'});
+}
+function viewRect() {                     // what is on screen now, clear of the panel and bars
+  const m = showP.hidden ? {l: 0, t: 0, r: 0, b: 0} : setupMargins();
+  const a = toWorld(m.l, m.t), b = toWorld(innerWidth - m.r, innerHeight - m.b);
+  return {x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y};
+}
+$('#stopAdd').onclick = () => addStop(viewRect());
+$('#stopAddSel').onclick = () => {
+  const its = [...sel].map(byId).filter(Boolean);
+  if (!its.length) { toast('Select the items this stop should show first.'); return; }
+  const b = bbox(its), pad = Math.max(60, Math.max(b.x1 - b.x0, b.y1 - b.y0) * .08);
+  addStop({x: b.x0 - pad, y: b.y0 - pad, w: b.x1 - b.x0 + pad * 2, h: b.y1 - b.y0 + pad * 2});
+};
+$('#showNew').onclick = () => {
+  const sh = {id: uid(), name: `Presentation ${B.shows.length + 1}`, auto: false, loop: false, dwell: 6, move: 1.4, dim: .45, stops: []};
+  B.shows.push(sh); showId = sh.id; curStop = null; commit(); paintShow(); $('#showName').focus(); $('#showName').select();
+};
+let showDelArm = 0;
+$('#showDel').onclick = e => {
+  const sh = curShow(); if (!sh) return;
+  if (sh.stops.length && !showDelArm) { toast('Click the bin again to delete this presentation and its stops.'); showDelArm = setTimeout(() => { showDelArm = 0; }, 3500); return; }
+  clearTimeout(showDelArm); showDelArm = 0;
+  B.shows = B.shows.filter(x => x !== sh); showId = null; curStop = null; commit(); paintShow();
+};
+$('#showSel').onchange = e => { showId = e.target.value; curStop = null; paintShow(); };
+$('#showName').addEventListener('input', e => { const sh = curShow(); if (sh) { sh.name = e.target.value.slice(0, 80) || 'Presentation'; clearTimeout(nudgeT); nudgeT = setTimeout(settle, 500); } });
+$('#showName').addEventListener('blur', () => { settle(); paintShow(); });
+$('#showSet').addEventListener('input', () => {
+  const sh = curShow(true);
+  sh.auto = $('#setAuto').checked; sh.loop = $('#setLoop').checked;
+  sh.dwell = clamp(+$('#setDwell').value || 6, 1, 600); sh.move = clamp(Number.isFinite(+$('#setMove').value) && $('#setMove').value !== '' ? +$('#setMove').value : 1.4, 0, 20);
+  sh.dim = clamp(+$('#setDim').value / 100, 0, .85); $('#setDimO').textContent = $('#setDim').value + '%';
+  clearTimeout(nudgeT); nudgeT = setTimeout(settle, 500);
+});
+function pickStop(id, fly = true) {
+  const sh = curShow(), t = sh?.stops.find(x => x.id === id); if (!t) return;
+  curStop = id; paintShow();
+  if (fly) flyTo(viewFor(t, setupMargins(), .9, MAX));
+}
+stopList.addEventListener('click', async e => {
+  const row = e.target.closest('.stop'); if (!row) return;
+  const sh = curShow(), t = sh?.stops.find(x => x.id === row.dataset.id); if (!t) return;
+  const act = e.target.closest('button')?.dataset.act;
+  if (act === 'del') { sh.stops = sh.stops.filter(x => x !== t); if (curStop === t.id) curStop = null; commit(); paintShow(); }
+  else if (act === 'frame') { Object.assign(t, Object.fromEntries(Object.entries(viewRect()).map(([k, v]) => [k, Math.round(v)]))); curStop = t.id; commit(); paintShow(); toast('This stop now shows what is on screen.'); }
+  else if (act === 'png') {
+    toast('Drawing the stop…', 8000);
+    try {
+      const shot = await snapshot({x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h}, {scale: clamp(2560 / t.w, .05, 6)});
+      await saveCanvas(shot.canvas, fileName(`${boardTitle} - ${sh.stops.indexOf(t) + 1}${t.name ? ' ' + t.name : ''}`));
+      toast('Saved to your downloads.');
+    } catch (err) { toast(`Couldn't make the picture (${err.message || 'unknown error'}).`, 5000); }
+  }
+  else if (!e.target.closest('input')) pickStop(t.id);
+});
+stopList.addEventListener('focusin', e => { const row = e.target.closest('.stop'); if (row && e.target.matches('.snm') && curStop !== row.dataset.id) { curStop = row.dataset.id; paintShow(); } });
+stopList.addEventListener('input', e => {
+  const row = e.target.closest('.stop'), t = curShow()?.stops.find(x => x.id === row?.dataset.id); if (!t) return;
+  t.name = e.target.value.slice(0, 80);
+  const lab = framesEl.querySelector(`.frame[data-id="${CSS.escape(t.id)}"] .fl`); if (lab) lab.textContent = row.querySelector('.sn').textContent + (t.name ? ' · ' + t.name : '');
+  clearTimeout(nudgeT); nudgeT = setTimeout(settle, 500);
+});
+function moveStop(id, to) {
+  const sh = curShow(); if (!sh) return;
+  const from = sh.stops.findIndex(x => x.id === id); if (from < 0) return;
+  to = clamp(to, 0, sh.stops.length - 1); if (to === from) return;
+  const [t] = sh.stops.splice(from, 1); sh.stops.splice(to, 0, t);
+  commit(); stopList.innerHTML = ''; paintShow();
+}
+stopList.addEventListener('keydown', e => {
+  const row = e.target.closest('.stop'); if (!row) return;
+  if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+  if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault(); settle();
+    const sh = curShow(), i = sh.stops.findIndex(x => x.id === row.dataset.id);
+    moveStop(row.dataset.id, i + (e.key === 'ArrowUp' ? -1 : 1));
+    stopList.querySelector(`.stop[data-id="${CSS.escape(row.dataset.id)}"] .snm`)?.focus();
+  }
+});
+let dragStop = null;
+stopList.addEventListener('dragstart', e => { const row = e.target.closest?.('.stop'); if (!row || e.target.matches?.('input')) return; dragStop = row.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+stopList.addEventListener('dragover', e => { if (!dragStop) return; e.preventDefault(); stopList.querySelectorAll('.over').forEach(r => r.classList.remove('over')); e.target.closest?.('.stop')?.classList.add('over'); });
+stopList.addEventListener('drop', e => {
+  const row = e.target.closest?.('.stop'), sh = curShow();
+  if (dragStop && row && sh) { e.preventDefault(); settle(); moveStop(dragStop, sh.stops.findIndex(x => x.id === row.dataset.id)); }
+  dragStop = null;
+});
+stopList.addEventListener('dragend', () => { dragStop = null; stopList.querySelectorAll('.over').forEach(r => r.classList.remove('over')); });
+/* frames on the board: drag the label to move a stop, the corner to resize it */
+framesEl.addEventListener('pointerdown', e => {
+  const handle = e.target.closest('.fl,.fr'), fr = handle?.closest('.frame'); if (!fr) return;
+  e.stopPropagation(); e.preventDefault();
+  const t = curShow()?.stops.find(x => x.id === fr.dataset.id); if (!t) return;
+  if (curStop !== t.id) { curStop = t.id; framesEl.querySelectorAll('.frame').forEach(f => f.classList.toggle('on', f === fr)); stopList.querySelectorAll('.stop').forEach(r => r.classList.toggle('on', r.dataset.id === t.id)); }
+  const o = {...t}, sx = e.clientX, sy = e.clientY, size = handle.classList.contains('fr'); let moved = false;
+  handle.setPointerCapture(e.pointerId);
+  const mv = ev => {
+    const dx = (ev.clientX - sx) / B.view.s, dy = (ev.clientY - sy) / B.view.s; moved = true;
+    if (size) { t.w = Math.round(Math.max(80, o.w + dx)); t.h = Math.round(Math.max(60, o.h + dy)); } else { t.x = Math.round(o.x + dx); t.y = Math.round(o.y + dy); }
+    Object.assign(fr.style, {left: t.x + 'px', top: t.y + 'px', width: t.w + 'px', height: t.h + 'px'});
+  };
+  const end = () => { handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', end); handle.removeEventListener('pointercancel', end); if (moved) commit(); paintShow(); };
+  handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end);
+});
+
+/* ---- presenting ---- */
+const phud = $('#phud'), dimEl = $('#dim');
+let hudT = 0;
+function aimDim() {
+  const t = P?.show.stops[P.i]; if (!t) return;
+  const a = toScreen(t.x, t.y), s = B.view.s;
+  Object.assign(dimEl.style, {left: a.x + 'px', top: a.y + 'px', width: t.w * s + 'px', height: t.h * s + 'px'});
+}
+function pHud() {
+  const t = P.show.stops[P.i];
+  $('#pinfo').textContent = `${P.i + 1} / ${P.show.stops.length}${t.name ? ' · ' + t.name : ''}`;
+  phud.querySelector('[data-p=play]').textContent = P.playing ? '❚❚' : '▶';
+}
+function pWake() {
+  if (!P) return;
+  phud.classList.remove('idle'); document.body.classList.remove('quiet');
+  clearTimeout(hudT); hudT = setTimeout(() => { if (P) { phud.classList.add('idle'); document.body.classList.add('quiet'); } }, 2600);
+}
+function pAim(animate = true) {
+  const sh = P.show, t = sh.stops[P.i], to = viewFor(t);
+  clearTimeout(P.timer);
+  // a longer trip pulls the camera back a little on the way, so you can see where you are going
+  const f = B.view, c0 = toWorld(innerWidth / 2, innerHeight / 2);
+  const far = Math.hypot(t.x + t.w / 2 - c0.x, t.y + t.h / 2 - c0.y) * Math.min(f.s, to.s) / Math.hypot(innerWidth, innerHeight);
+  const arc = clamp(Math.log1p(far) * .45, 0, 1.1);
+  dimEl.style.setProperty('--d', sh.dim);
+  flyTo(to, animate, sh.move * 1000, arc, () => {
+    if (!P || P.show !== sh) return;
+    if (P.playing) P.timer = setTimeout(() => { if (P.i < sh.stops.length - 1) pGo(1); else if (sh.loop) pGo(-P.i); else { P.playing = false; pHud(); pWake(); } }, sh.dwell * 1000);
+  });
+  aimDim(); pHud();
+}
+function pGo(d) {
+  if (!P) return;
+  const n = clamp(P.i + d, 0, P.show.stops.length - 1);
+  pWake(); if (n === P.i && d) { if (d > 0 && !P.playing) toast('That was the last stop. Esc ends the presentation.'); return; }
+  P.i = n; pAim();
+}
+function present(from) {
+  const sh = curShow(); if (!sh?.stops.length || P) return;
+  finishEdit(); settle(); if (linking) cancelLink(); clearSel(); closePops(); closeDlgs(); writeView();
+  const i = Math.max(0, sh.stops.findIndex(x => x.id === (from ?? curStop)));
+  P = {show: sh, i, prev: {...B.view}, panel: !showP.hidden, playing: sh.auto, timer: 0, full: false};
+  document.body.classList.add('presenting');
+  const el = document.documentElement;
+  (el.requestFullscreen?.() || Promise.reject()).then(() => { if (P) P.full = true; }).catch(() => {});
+  B.view = viewFor(sh.stops[i]); applyView(); pAim(false); pWake();
+}
+function endPresent() {
+  if (!P) return;
+  const p = P; clearTimeout(p.timer); clearTimeout(hudT); cancelAnimationFrame(flyRaf); P = null;
+  document.body.classList.remove('presenting', 'quiet'); phud.classList.remove('idle');
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  B.view = p.prev; applyView(); curStop = p.show.stops[p.i]?.id || curStop; paintShow();
+}
+function pKey(e) {
+  const k = e.key;
+  if (k === 'Escape') { e.preventDefault(); endPresent(); return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const next = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k), prev = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k);
+  if (next || prev || k === 'Home' || k === 'End' || k.toLowerCase() === 'p') e.preventDefault();
+  if (next) pGo(1); else if (prev) pGo(-1);
+  else if (k === 'Home') pGo(-P.i); else if (k === 'End') pGo(P.show.stops.length - 1 - P.i);
+  else if (k.toLowerCase() === 'p') pPlay();
+}
+function pPlay() { if (!P) return; P.playing = !P.playing; pWake(); if (P.playing && P.i === P.show.stops.length - 1 && !P.show.loop) P.i = 0; pAim(); }
+phud.addEventListener('click', e => {
+  const a = e.target.closest('button')?.dataset.p; if (!a || !P) return;
+  if (a === 'prev') pGo(-1); else if (a === 'next') pGo(1); else if (a === 'exit') endPresent(); else pPlay();
+});
+addEventListener('pointermove', () => { if (P) pWake(); });
+document.addEventListener('fullscreenchange', () => { if (P && P.full && !document.fullscreenElement) endPresent(); });
+$('#showPlay').onclick = () => present();
 
 /* ---------- where boards are kept ---------- */
 const fail = (code, message) => Object.assign(new Error(message || code), {code});
