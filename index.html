@@ -222,8 +222,8 @@ button.tape:hover{background:#2c241e}
 .frame .fl{position:absolute;left:calc(-2px * var(--inv));bottom:100%;margin-bottom:calc(4px * var(--inv));background:#16120f;color:#f6f1e6;font:calc(14px * var(--inv))/1 "Special Elite",Georgia,serif;padding:calc(6px * var(--inv)) calc(9px * var(--inv)) calc(5px * var(--inv));border-radius:calc(3px * var(--inv));white-space:nowrap;pointer-events:auto;cursor:grab;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .frame.on .fl{background:var(--yarn)}
 .frame .fr{position:absolute;right:calc(-9px * var(--inv));bottom:calc(-9px * var(--inv));width:calc(18px * var(--inv));height:calc(18px * var(--inv));border-radius:50%;background:#fff;border:calc(2px * var(--inv)) solid var(--walnut);pointer-events:auto;cursor:nwse-resize}
-/* the surround is full strength outside this box and fades out across a wide band (--f) inside its edge */
-#dim{position:fixed;display:none;pointer-events:none;z-index:20;border-radius:calc(var(--f,120px) * .6);box-shadow:0 0 0 200vmax rgba(12,6,0,var(--d,.45)),inset 0 0 calc(var(--f,120px) / 2) calc(var(--f,120px) / 2) rgba(12,6,0,var(--d,.45))}
+/* a spotlight: a soft pool of light over the stop, painted by aimDim() as one wide radial fade */
+#dim{position:fixed;inset:0;display:none;pointer-events:none;z-index:20}
 #phud{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:2px;padding:4px;background:rgba(31,24,19,.92);border-radius:12px;color:var(--cink);transition:opacity .35s;white-space:nowrap;max-width:calc(100vw - 16px)}
 #phud.idle{opacity:0}
 #phud button{height:38px;min-width:38px;padding:0 10px;border:0;background:none;color:inherit;border-radius:8px;font-size:17px;cursor:pointer}
@@ -2104,13 +2104,20 @@ framesEl.addEventListener('pointerdown', e => {
 /* ---- presenting ---- */
 const phud = $('#phud'), dimEl = $('#dim');
 let hudT = 0;
+/* The light is clear over the middle of the stop and falls away very gradually: nothing is dimmed inside
+   SPOT_CLEAR of the way out, and full strength is only reached SPOT_REACH stop-sizes from the centre. */
+const SPOT_REACH = 1.7, SPOT_CLEAR = .3;
+function spotStops(dim, n = 14) {
+  const out = [[0, 0]];
+  for (let i = 0; i <= n; i++) { const x = i / n; out.push([SPOT_CLEAR + (1 - SPOT_CLEAR) * x, dim * x * x * (3 - 2 * x)]); }
+  return out;
+}
 function aimDim() {
   const t = P?.show.stops[P.i]; if (!t) return;
   const a = toScreen(t.x, t.y), s = B.view.s;
-  // a wide, soft band: it starts a little inside the stop's edge and reaches full strength well outside it
-  const f = clamp(Math.min(innerWidth, innerHeight) * .16, 70, 240), o = f * .75;
-  dimEl.style.setProperty('--f', f.toFixed(1) + 'px');
-  Object.assign(dimEl.style, {left: a.x - o + 'px', top: a.y - o + 'px', width: t.w * s + o * 2 + 'px', height: t.h * s + o * 2 + 'px'});
+  const cx = a.x + t.w * s / 2, cy = a.y + t.h * s / 2;
+  const stops = spotStops(P.show.dim).map(([p, al]) => `rgba(12,6,0,${al.toFixed(4)}) ${(p * 100).toFixed(1)}%`).join(',');
+  dimEl.style.background = `radial-gradient(ellipse ${(t.w * s / 2 * SPOT_REACH).toFixed(1)}px ${(t.h * s / 2 * SPOT_REACH).toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px,${stops})`;
 }
 function pHud() {
   const t = P.show.stops[P.i];
@@ -2323,17 +2330,18 @@ async function vidRecord() {
     $('#vidPrevBox').appendChild(out);
     const g = out.getContext('2d', {alpha: false});
     // the dim: a few see-through layers, each with a slightly bigger hole, add up to a soft edge
-    // same wide band as live presenting: from a quarter of it inside the stop's edge to three quarters outside
-    const feather = clamp(Math.min(W, H) * .16, 70 * plan.k, 240 * plan.k), rad = feather * .35, N = plan.dim > 0 ? 28 : 0, shades = [];
-    for (let j = 0, was = 0; j < N; j++) { const x = (j + 1) / N, now = plan.dim * x * x * (3 - 2 * x); shades.push(`rgba(12,6,0,${(1 - (1 - now) / (1 - was)).toFixed(4)})`); was = now; }
+    // the same spotlight as live presenting: one radial fade, stretched to the stop's shape
+    const spot = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    if (plan.dim > 0) for (const [p, al] of spotStops(plan.dim)) spot.addColorStop(p, `rgba(12,6,0,${al.toFixed(4)})`);
     const draw = c => {
       let m = mips[0]; for (let j = 1; j < mips.length && mips[j].width / RW >= c.s; j++) m = mips[j];
       const kx = m.width / RW, ky = m.height / RH, vw = W / c.s, vh = H / c.s;
       g.drawImage(m, (c.cx - vw / 2 - R.x0) * kx, (c.cy - vh / 2 - R.y0) * ky, vw * kx, vh * ky, 0, 0, W, H);
       const hw = c.w * c.s, hh = c.h * c.s, hx = (W - hw) / 2, hy = (H - hh) / 2;
-      for (let j = 0; j < N; j++) {
-        const o = feather * (j / N - .25);
-        g.fillStyle = shades[j]; g.beginPath(); g.rect(-2, -2, W + 4, H + 4); vidRound(g, hx - o, hy - o, hw + o * 2, hh + o * 2, rad + o); g.fill('evenodd');
+      if (plan.dim > 0) {
+        const rx = hw / 2 * SPOT_REACH, ry = hh / 2 * SPOT_REACH;
+        g.save(); g.translate(W / 2, H / 2); g.scale(rx, ry); g.fillStyle = spot;
+        g.fillRect(-W / 2 / rx - 1, -H / 2 / ry - 1, W / rx + 2, H / ry + 2); g.restore();
       }
     };
     draw(plan.at(0));
