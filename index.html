@@ -222,7 +222,7 @@ button.tape:hover{background:#2c241e}
 .frame .fl{position:absolute;left:calc(-2px * var(--inv));bottom:100%;margin-bottom:calc(4px * var(--inv));background:#16120f;color:#f6f1e6;font:calc(14px * var(--inv))/1 "Special Elite",Georgia,serif;padding:calc(6px * var(--inv)) calc(9px * var(--inv)) calc(5px * var(--inv));border-radius:calc(3px * var(--inv));white-space:nowrap;pointer-events:auto;cursor:grab;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .frame.on .fl{background:var(--yarn)}
 .frame .fr{position:absolute;right:calc(-9px * var(--inv));bottom:calc(-9px * var(--inv));width:calc(18px * var(--inv));height:calc(18px * var(--inv));border-radius:50%;background:#fff;border:calc(2px * var(--inv)) solid var(--walnut);pointer-events:auto;cursor:nwse-resize}
-#dim{position:fixed;display:none;pointer-events:none;z-index:20;border-radius:10px;box-shadow:0 0 90px 200vmax rgba(12,6,0,var(--d,.45))}
+#dim{position:fixed;display:none;pointer-events:none;z-index:20;border-radius:10px;box-shadow:0 0 0 200vmax rgba(12,6,0,var(--d,.45)),inset 0 0 28px 4px rgba(12,6,0,calc(var(--d,.45) * .7))}
 #phud{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:2px;padding:4px;background:rgba(31,24,19,.92);border-radius:12px;color:var(--cink);transition:opacity .35s;white-space:nowrap;max-width:calc(100vw - 16px)}
 #phud.idle{opacity:0}
 #phud button{height:38px;min-width:38px;padding:0 10px;border:0;background:none;color:inherit;border-radius:8px;font-size:17px;cursor:pointer}
@@ -238,6 +238,10 @@ body.presenting.quiet,body.presenting.quiet #vp,body.presenting.quiet #vp .it{cu
 .card label.opt input{width:18px;height:18px;accent-color:var(--yarn)}
 .card label.opt.dis{opacity:.45;cursor:default}
 .card select{height:42px;padding:0 10px;font:15px system-ui,sans-serif;border:1px solid #bba98c;border-radius:8px;background:#fff;color:var(--ink)}
+/* export a presentation as a video */
+#vidBusy[hidden]{display:none}
+#vidPrevBox canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:6px;background:#b98352;margin:0 0 12px}
+#vidBar{display:block;width:100%;height:12px;accent-color:var(--yarn);margin:0 0 8px}
 @media (max-width:1180px){.tray{left:16px;transform:none}}
 @media (max-width:900px){.tray kbd{display:none}.tray button{padding:0 11px}}
 @media (max-width:700px){
@@ -324,7 +328,7 @@ body.presenting.quiet,body.presenting.quiet #vp,body.presenting.quiet #vp .it{cu
     <label>Dim around the stop <input type="range" id="setDim" min="0" max="85" step="5"> <output id="setDimO"></output></label>
     <label><input type="checkbox" id="setLoop"> Start over after the last stop</label>
   </details>
-  <div class="srow foot"><button class="btn pri" id="showPlay">Present</button><span id="showExtra"></span></div>
+  <div class="srow foot"><button class="btn pri" id="showPlay">Present</button><span id="showExtra"><button class="btn" id="showVideo" disabled title="Save this presentation as a video file">Export video</button></span></div>
 </aside>
 
 <div class="ui map">
@@ -404,6 +408,22 @@ body.presenting.quiet,body.presenting.quiet #vp,body.presenting.quiet #vp .it{cu
     <select id="exScale"><option value="1">Normal</option><option value="2" selected>Double, for printing or zooming in</option><option value="3">Triple</option></select>
     <p class="fine" id="exInfo" style="margin-top:12px"></p>
     <div class="row"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="exGo">Save PNG</button></div>
+  </form>
+</div>
+
+<div class="dlg" id="dlgVideo">
+  <form class="card" id="videoForm">
+    <h2>Export video</h2>
+    <div id="vidSetup">
+      <label for="vidSize">Size</label>
+      <select id="vidSize"><option value="1280x720">1280 × 720 (HD)</option><option value="1920x1080" selected>1920 × 1080 (Full HD)</option><option value="2560x1440">2560 × 1440</option></select>
+    </div>
+    <div id="vidBusy" hidden>
+      <div id="vidPrevBox"></div>
+      <progress id="vidBar" max="100" aria-label="Recording progress"></progress>
+    </div>
+    <p class="fine" id="vidInfo" style="margin-top:12px" aria-live="polite"></p>
+    <div class="row"><button type="button" class="btn" id="vidCancel">Cancel</button><button class="btn pri" id="vidGo">Record video</button></div>
   </form>
 </div>
 
@@ -2153,6 +2173,220 @@ phud.addEventListener('click', e => {
 addEventListener('pointermove', () => { if (P) pWake(); });
 document.addEventListener('fullscreenchange', () => { if (P && P.full && !document.fullscreenElement) endPresent(); });
 $('#showPlay').onclick = () => present();
+
+/* ---------- presentation → video file ---------- */
+/* "Export video" in the Presentation panel records the selected presentation to a file.
+   - The board is drawn ONCE with snapshot(), covering everything the camera will ever see, at a scale that
+     gives the tightest stop one bitmap pixel per video pixel (or as close as snapshot()'s limits allow).
+     Half-size copies of it are kept for the zoomed-out parts of a flight, so they stay crisp and cheap.
+   - Each frame is one drawImage() of a moving part of that bitmap, with the dim surround drawn over it.
+     The camera follows the same path as presenting: viewFor()'s framing and flyTo()'s ease and pull-back.
+   - canvas.captureStream() + MediaRecorder encode it. MediaRecorder stamps frames with the time they
+     arrive, so a recording lasts exactly as long as it took to make. Each frame therefore shows the
+     presentation at the real time elapsed since the first frame (never "frame number / 30"): a slow
+     computer or a throttled tab loses smoothness, but timing and length stay right.
+   - Frames are driven by a timer in a Worker, because requestAnimationFrame stops and page timers drop to
+     one a second when the tab is in the background; Worker timers do not. Where the browser has
+     requestFrame() the stream is captureStream(0) and a frame is sent only when one has been fully drawn;
+     otherwise the stream samples the canvas itself at 30 a second.
+   Nothing here changes the board: it only reads the selected presentation. */
+const VID_FPS = 30, VID_BPS = {720: 10e6, 1080: 16e6, 1440: 24e6}, VID_STOP = {};
+const vidDlg = $('#dlgVideo'), vidBtn = $('#showVideo');
+let vidJob = null;
+const vidTime = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const vidSize = () => $('#vidSize').value.split('x').map(Number);
+/* The best container this browser can record: MP4 with H.264 plays almost anywhere, so it comes first
+   (the last two digits are the H.264 level the frame size needs); then whatever MP4 the browser offers;
+   then WebM. Returns null when the browser cannot record a canvas at all. */
+function vidMime(H) {
+  const MR = window.MediaRecorder;
+  if (!MR || !MR.isTypeSupported || !HTMLCanvasElement.prototype.captureStream) return null;
+  const lv = H <= 720 ? '1f' : H <= 1080 ? '28' : '32';
+  const type = [`video/mp4;codecs=avc1.6400${lv}`, `video/mp4;codecs=avc1.4d00${lv}`, `video/mp4;codecs=avc1.4200${lv}`, 'video/mp4',
+    'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => { try { return MR.isTypeSupported(t); } catch { return false; } });
+  return type ? {type, ext: type.startsWith('video/mp4') ? 'mp4' : 'webm'} : null;
+}
+/* Works out the whole film for a W × H picture: where the camera is at any time, and what it sees in all.
+   A camera is {s, cx, cy, w, h}: video pixels per board pixel, the board point at the centre of the
+   picture, and the size (board pixels) of the lit rectangle the dim leaves clear around that centre. */
+function vidPlan(sh, W, H) {
+  const k = W / 1920, n = sh.stops.length;
+  const D = clamp(+(sh.dwell ?? 6) || 6, 1, 600), M = clamp(Number.isFinite(+sh.move) ? +sh.move : 1.4, 0, 20), dim = clamp(+(sh.dim ?? .45) || 0, 0, .85);
+  // the same framing as viewFor() gives a 1920 × 1080 window, so every size shows the same picture
+  const cams = sh.stops.map(t => {
+    const w = Math.max(1, +t.w || 1), h = Math.max(1, +t.h || 1);
+    return {s: clamp(Math.min(1920 / w, 1080 / h) * .94, MIN / 4, 8) * k, cx: t.x + w / 2, cy: t.y + h / 2, w, h};
+  });
+  const arcs = cams.slice(1).map((b, i) => {       // as pAim(): longer trips pull back further
+    const a = cams[i], far = Math.hypot(b.cx - a.cx, b.cy - a.cy) * Math.min(a.s, b.s) / Math.hypot(W, H);
+    return clamp(Math.log1p(far) * .45, 0, 1.1);
+  });
+  const mix = (a, b, e) => a + (b - a) * e, total = n * D + (n - 1) * M;
+  const fly = (i, p) => {                          // as flyTo(), part p (0..1) of the way from stop i to the next
+    const a = cams[i], b = cams[i + 1], e = p < .5 ? 4 * p * p * p : 1 - (2 - 2 * p) ** 3 / 2;
+    return {s: Math.exp(mix(Math.log(a.s), Math.log(b.s), e) - arcs[i] * Math.sin(Math.PI * e)), cx: mix(a.cx, b.cx, e), cy: mix(a.cy, b.cy, e),
+      // the lit rectangle changes shape as it travels (sizes mixed like the zoom), so it stays in the middle of the picture and never pops
+      w: Math.exp(mix(Math.log(a.w), Math.log(b.w), e)), h: Math.exp(mix(Math.log(a.h), Math.log(b.h), e))};
+  };
+  const at = t => {                                // the camera t seconds in: D on each stop, M travelling to the next
+    t = clamp(t, 0, total);
+    const i = Math.min(n - 1, Math.floor(t / (D + M))), u = t - i * (D + M);
+    return u <= D || i >= n - 1 || !(M > 0) ? cams[i] : fly(i, (u - D) / M);
+  };
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, sMin = Infinity, sMax = 0;
+  const see = c => { x0 = Math.min(x0, c.cx - W / 2 / c.s); x1 = Math.max(x1, c.cx + W / 2 / c.s); y0 = Math.min(y0, c.cy - H / 2 / c.s); y1 = Math.max(y1, c.cy + H / 2 / c.s); sMin = Math.min(sMin, c.s); sMax = Math.max(sMax, c.s); };
+  cams.forEach(see);
+  if (M > 0) for (let i = 0; i < n - 1; i++) for (let j = 1; j < 96; j++) see(fly(i, j / 96));
+  const pad = Math.max(x1 - x0, y1 - y0) * .02 + 4;
+  const region = {x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad}, RW = region.x1 - region.x0, RH = region.y1 - region.y0;
+  const lim = Math.min(SHOT_MAX_SIDE / RW, SHOT_MAX_SIDE / RH, Math.sqrt(SHOT_MAX_AREA / (RW * RH)));   // what snapshot() will allow
+  return {W, H, k, n, D, M, dim, total, at, region, sMin, sMax, sharp: Math.min(1, lim / sMax)};
+}
+/* Calls fn about every ms milliseconds, also in a background tab. Returns a function that stops it. */
+function vidTicker(fn, ms) {
+  let id = 0, w = null, url = '';
+  const plain = () => { id = setInterval(fn, ms); };
+  try {
+    url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms})`], {type: 'text/javascript'}));
+    w = new Worker(url); w.onmessage = fn;
+    w.onerror = e => { e.preventDefault?.(); if (w) { w.terminate(); w = null; plain(); } };   // e.g. the site forbids blob: workers
+  } catch { w = null; plain(); }
+  return () => { clearInterval(id); const x = w; w = null; x?.terminate(); if (url) URL.revokeObjectURL(url); };
+}
+function vidRound(g, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+}
+function vidUi(busy) {
+  $('#vidSetup').hidden = busy; $('#vidBusy').hidden = !busy; $('#vidSize').disabled = busy;
+  $('#vidGo').hidden = busy; $('#vidCancel').textContent = busy ? 'Cancel recording' : 'Cancel';
+  if (busy) $('#vidBar').removeAttribute('value');
+}
+function vidInfo() {
+  const sh = curShow(), el = $('#vidInfo'), go = $('#vidGo'), [W, H] = vidSize(), mime = vidMime(H);
+  go.disabled = true;
+  if (!sh?.stops.length) { el.textContent = 'This presentation has no stops yet.'; return; }
+  if (!mime) { el.textContent = "This browser can't record video from a page, so the presentation can't be exported here. Try a current version of Chrome, Edge, Firefox or Safari."; return; }
+  const p = vidPlan(sh, W, H);
+  go.disabled = false;
+  el.textContent = `${p.n} stop${p.n > 1 ? 's' : ''}, ${vidTime(p.total)} long, saved as ${mime.ext === 'mp4' ? 'an MP4' : 'a WebM'} file. It is recorded as it plays, so it takes ${vidTime(p.total)} to make. Keep this tab open and in front until it finishes.` +
+    (p.sharp < .9 ? ` The stops are spread over a large area, so the closest ones will look ${p.sharp < .5 ? 'blurry' : 'a little soft'} (about ${Math.round(p.sharp * 100)}% of full sharpness). A smaller size, or stops that are nearer each other, will look crisper.` : '');
+}
+function vidOpen() {
+  const sh = curShow(); if (!boardId || P || !sh?.stops.length) return;
+  if (vidJob) { openDlg('dlgVideo'); return; }
+  finishEdit(); vidUi(false); vidInfo(); openDlg('dlgVideo');
+}
+/* Lets go of everything a recording holds: the timer, the camera track, the recorder and the big bitmaps. */
+function vidFree(job) {
+  job.stop = true; job.untick?.(); job.untick = null;
+  const rec = job.rec; job.rec = null;
+  if (rec) { rec.ondataavailable = rec.onstop = rec.onerror = null; try { if (rec.state !== 'inactive') rec.stop(); } catch {} }
+  job.stream?.getTracks().forEach(t => t.stop()); job.stream = null;
+  for (const c of job.cvs) { c.width = c.height = 0; c.remove(); }
+  job.cvs.length = 0; job.chunks.length = 0;
+}
+function vidCancel(quiet) {
+  const job = vidJob; if (!job) return;
+  job.stop = true; vidJob = null; job.abort?.();      // the recording notices, and frees what it holds
+  vidUi(false); vidInfo();
+  if (!quiet) toast('Video export cancelled. Nothing was saved.');
+}
+async function vidRecord() {
+  const sh = curShow(), [W, H] = vidSize(), mime = vidMime(H);
+  if (vidJob) return;
+  if (!sh?.stops.length || !mime) { vidInfo(); return; }
+  const job = vidJob = {stop: false, abort: null, untick: null, rec: null, stream: null, cvs: [], chunks: []};
+  const info = $('#vidInfo'), bar = $('#vidBar'), name = fileName(`${boardTitle} - ${sh.name || 'Presentation'}`) + '.' + mime.ext;
+  const live = () => { if (job.stop) throw VID_STOP; };
+  vidUi(true); info.textContent = 'Drawing the board…';
+  try {
+    const plan = vidPlan(sh, W, H), R = plan.region, RW = R.x1 - R.x0, RH = R.y1 - R.y0;
+    await new Promise(r => setTimeout(r, 30));     // let the dialog show that work has started
+    live();
+    const shot = await snapshot(R, {scale: plan.sMax});
+    job.cvs.push(shot.canvas); live();
+    // half-size copies, down to the furthest the camera pulls back
+    const mips = [shot.canvas];
+    while (mips.length < 8) {
+      const a = mips[mips.length - 1], w = Math.ceil(a.width / 2), h = Math.ceil(a.height / 2);
+      if (w / RW < plan.sMin || w < 16 || h < 16) break;
+      const c = document.createElement('canvas'); c.width = w; c.height = h; job.cvs.push(c);
+      c.getContext('2d').drawImage(a, 0, 0, w, h); mips.push(c);
+      await new Promise(r => setTimeout(r, 0)); live();
+    }
+    const out = document.createElement('canvas'); out.width = W; out.height = H; job.cvs.push(out);
+    $('#vidPrevBox').appendChild(out);
+    const g = out.getContext('2d', {alpha: false});
+    // the dim: a few see-through layers, each with a slightly bigger hole, add up to a soft edge
+    const feather = 18 * plan.k, rad = 10 * plan.k, N = plan.dim > 0 ? clamp(Math.round(feather / 2), 6, 16) : 0, shades = [];
+    for (let j = 0, was = 0; j < N; j++) { const x = (j + 1) / N, now = plan.dim * x * x * (3 - 2 * x); shades.push(`rgba(12,6,0,${(1 - (1 - now) / (1 - was)).toFixed(4)})`); was = now; }
+    const draw = c => {
+      let m = mips[0]; for (let j = 1; j < mips.length && mips[j].width / RW >= c.s; j++) m = mips[j];
+      const kx = m.width / RW, ky = m.height / RH, vw = W / c.s, vh = H / c.s;
+      g.drawImage(m, (c.cx - vw / 2 - R.x0) * kx, (c.cy - vh / 2 - R.y0) * ky, vw * kx, vh * ky, 0, 0, W, H);
+      const hw = c.w * c.s, hh = c.h * c.s, hx = (W - hw) / 2, hy = (H - hh) / 2;
+      for (let j = 0; j < N; j++) {
+        const o = feather * j / N;
+        g.fillStyle = shades[j]; g.beginPath(); g.rect(-2, -2, W + 4, H + 4); vidRound(g, hx - o, hy - o, hw + o * 2, hh + o * 2, rad + o); g.fill('evenodd');
+      }
+    };
+    draw(plan.at(0));
+    let stream = out.captureStream(0), push = null;
+    const track = stream.getVideoTracks()[0];
+    if (track && typeof track.requestFrame === 'function') push = () => track.requestFrame();
+    else if (typeof stream.requestFrame === 'function') push = () => stream.requestFrame();
+    else { stream.getTracks().forEach(t => t.stop()); stream = out.captureStream(VID_FPS); }
+    job.stream = stream;
+    const rec = job.rec = new MediaRecorder(stream, {mimeType: mime.type, videoBitsPerSecond: VID_BPS[H] || 12e6});
+    rec.ondataavailable = e => { if (e.data && e.data.size) job.chunks.push(e.data); };
+    await new Promise((ok, no) => {
+      job.abort = () => no(VID_STOP);
+      rec.onerror = e => no(e.error || new Error('the recorder stopped'));
+      rec.onstop = () => no(new Error('the recording ended early'));
+      rec.start(1000);
+      let t0 = null, last = -1e9, shown = -1, ending = false;
+      job.untick = vidTicker(() => {
+        if (job.stop || ending) return;
+        try {
+          const now = performance.now();
+          if (now - last < 500 / VID_FPS) return;  // ticks that piled up behind a slow frame
+          last = now; t0 ??= now;                   // the film starts with the first frame recorded
+          const t = (now - t0) / 1000;
+          draw(plan.at(t)); push?.();
+          const pct = Math.min(100, Math.floor(t / plan.total * 100));
+          if (pct !== shown) { shown = pct; bar.value = pct; info.textContent = `Recording… ${pct}% (${vidTime(Math.min(t, plan.total))} of ${vidTime(plan.total)})`; }
+          if (t >= plan.total - 1 / VID_FPS) {     // the last frame is in: the file ends when the recorder is stopped, one frame from now
+            ending = true; job.untick?.();
+            setTimeout(() => { if (job.stop || job.rec !== rec) return; rec.onstop = ok; try { rec.stop(); } catch (e) { no(e); } }, 1000 / VID_FPS);
+          }
+        } catch (e) { no(e); }
+      }, 1000 / VID_FPS);
+    });
+    live();
+    const blob = new Blob(job.chunks, {type: mime.type.split(';')[0]});
+    if (!blob.size) throw new Error('nothing was recorded');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    vidFree(job); vidJob = null; vidUi(false); closeDlgs();
+    toast('Video saved to your downloads.' + (shot.missing ? ` ${shot.missing} picture${shot.missing > 1 ? 's' : ''} couldn't be included.` : '') +
+      (shot.scale < plan.sMax * .9 ? ` The closest stops are ${shot.scale < plan.sMax * .5 ? 'blurry' : 'a little soft'} because the stops are far apart.` : ''), 6000);
+  } catch (err) {
+    vidFree(job);
+    if (vidJob === job) {                          // not cancelled: something went wrong
+      vidJob = null; vidUi(false); vidInfo();
+      if (err !== VID_STOP) { const msg = `Couldn't make the video (${err?.message || 'unknown error'}).`; $('#vidInfo').textContent = msg + ' Nothing was saved.'; toast(msg, 6000); }
+    }
+  }
+}
+$('#videoForm').addEventListener('submit', e => { e.preventDefault(); vidRecord(); });
+$('#vidSize').addEventListener('change', () => { if (!vidJob) vidInfo(); });
+$('#vidCancel').onclick = () => { if (vidJob) vidCancel(); else closeDlgs(); };
+vidBtn.onclick = vidOpen;
+// while recording, a stray click beside the card must not close the dialog; Esc (or anything else that closes it) cancels
+vidDlg.addEventListener('click', e => { if (vidJob && e.target === vidDlg) e.stopImmediatePropagation(); }, true);
+new MutationObserver(() => { if (vidJob && !vidDlg.classList.contains('open')) vidCancel(); }).observe(vidDlg, {attributes: true, attributeFilter: ['class']});
+document.addEventListener('corkboard:show', () => { vidBtn.disabled = !curShow()?.stops.length; });
 
 /* ---------- where boards are kept ---------- */
 const fail = (code, message) => Object.assign(new Error(message || code), {code});

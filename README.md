@@ -114,7 +114,11 @@ Press **?** on the board for the full list. The basics:
 - Click the board name (top-left) or press **B** to switch boards, make a new one, rename or delete
 - Drag empty cork to move, pinch or ⌘ + scroll to zoom, **F** to fit everything
 - Double-click the cork for a note; paste (⌘V) a link or image anywhere
-- Select a note or a link card and use **A− / A+** to change its text size, or drag its corner to resize it
+- Drag any item's corner to scale the whole thing; **A− / A+** change just its text (notes, links, photo
+  captions and string labels), with no upper limit. Click the number between them to type a size
+- Items keep their layer, so things can pile up. **[** and **]** move the selection down or up a layer
+  (with Shift, all the way). Click the same spot again to reach what's underneath
+- **T** opens Presentation: add stops, then Present glides from one to the next, or Export video saves it as a file. **E** saves a PNG
 - Drag from a pin onto another item to tie red string
 - **/** to search, **⌘Z** to undo
 
@@ -123,6 +127,7 @@ Press **?** on the board for the full list. The basics:
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole app: the board, sign-in, the board list |
+| `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png` | The tab icon |
 | `config.js` | Your Supabase project address and public key |
 | `supabase/schema.sql` | Database table, storage bucket and access rules |
 | `supabase/functions/link-preview/index.ts` | Fetches link titles and thumbnails |
