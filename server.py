@@ -32,7 +32,9 @@ from urllib.request import Request, urlopen
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = UPLOADS = BOARDS = None
-STATIC = {"/": "index.html", "/index.html": "index.html", "/config.js": "config.js"}
+STATIC = {"/": "index.html", "/index.html": "index.html", "/config.js": "config.js",
+          "/favicon-32.png": "favicon-32.png", "/favicon-192.png": "favicon-192.png",
+          "/apple-touch-icon.png": "apple-touch-icon.png"}
 
 BACKUP_EVERY = 15 * 60   # seconds between backup copies of a board
 BACKUP_KEEP = 30         # backups kept per board
@@ -127,6 +129,8 @@ def clean_board(doc):
         "view": doc.get("view") if isinstance(doc.get("view"), dict) else None,
         "z": doc.get("z") if isinstance(doc.get("z"), (int, float)) else 1,
     }
+    if isinstance(doc.get("shows"), list):   # presentations: ordered camera stops
+        out["shows"] = doc["shows"][:50]
     for k in ("lastColor", "lastYarn"):
         if isinstance(doc.get(k), str):
             out[k] = doc[k][:20]
@@ -504,7 +508,8 @@ class Handler(BaseHTTPRequestHandler):
             name = STATIC[u.path]
             try:
                 with open(os.path.join(ROOT, name), "rb") as f:
-                    ctype = "text/html; charset=utf-8" if name.endswith(".html") else "text/javascript; charset=utf-8"
+                    ctype = ("text/html; charset=utf-8" if name.endswith(".html") else
+                             "image/png" if name.endswith(".png") else "text/javascript; charset=utf-8")
                     return self.send(200, f.read(), ctype, {"Cache-Control": "no-cache"})
             except OSError:
                 return self.send(404, b"Not found", "text/plain")

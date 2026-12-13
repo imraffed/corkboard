@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Corkboard</title>
 <meta name="description" content="An endless cork board for notes, links and photos, tied together with red string.">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Special+Elite&display=swap" rel="stylesheet">
@@ -33,14 +36,19 @@ button{font:inherit;color:inherit}
 .it.sel{outline:2px solid #fff;outline-offset:5px}
 .it.tgt{outline:3px solid var(--yarn);outline-offset:5px}
 .it .rs{position:absolute;right:-8px;bottom:-8px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--walnut);cursor:nwse-resize;display:none}
-.it.sel .rs{display:block}
+.it .rw,.it .rh{position:absolute;background:#fff;border:2px solid var(--walnut);border-radius:6px;display:none}
+.it .rw{right:-7px;top:50%;width:11px;height:30px;margin-top:-15px;cursor:ew-resize}
+.it .rh{bottom:-7px;left:50%;height:11px;width:30px;margin-left:-15px;cursor:ns-resize}
+.it.sel .rs,.it.sel .rw,.it.sel .rh{display:block}
+.it.off{visibility:hidden}
+.it .pin{position:absolute;left:calc(50% - 12px);top:2px;width:28px;height:28px;overflow:visible}
 .it img{-webkit-user-drag:none;user-select:none}
-.note{background:var(--c) linear-gradient(172deg,rgba(255,255,255,.28),rgba(255,255,255,0) 38%,rgba(0,0,0,.06));padding:30px 16px 14px;font-family:Kalam,"Comic Sans MS",cursive;color:#2b2118}
+.note{background:var(--c) linear-gradient(172deg,rgba(255,255,255,.28),rgba(255,255,255,0) 38%,rgba(0,0,0,.06));padding:calc(30px * var(--k,1)) calc(16px * var(--k,1)) calc(14px * var(--k,1));font-family:Kalam,"Comic Sans MS",cursive;color:#2b2118}
 .note .tx{height:100%;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.22;outline:none}
-.note.white{background:#fbfaf4;background-image:linear-gradient(to bottom,transparent 26px,#e66b6b 26px,#e66b6b 28px,transparent 28px),repeating-linear-gradient(to bottom,transparent 0 27px,#bcd4ea 27px 28px)}
+.note.white{background:#fbfaf4;background-image:linear-gradient(to bottom,transparent calc(26px * var(--k,1)),#e66b6b calc(26px * var(--k,1)),#e66b6b calc(28px * var(--k,1)),transparent calc(28px * var(--k,1))),repeating-linear-gradient(to bottom,transparent 0 calc(27px * var(--k,1)),#bcd4ea calc(27px * var(--k,1)) calc(28px * var(--k,1)))}
 .it.editing,.it.editing .tx{cursor:text}
 .it [contenteditable="true"],.it [contenteditable="plaintext-only"]{user-select:text;-webkit-user-select:text;overflow:auto}
-/* link cards scale with their width (--k) and their own text size (--ts) */
+/* every item scales as a whole (--k) and has its own text size on top (--ts, or a set size on notes) */
 .link{background:var(--paper);display:flex;flex-direction:column;padding:calc(8px * var(--k,1));font-size:calc(15px * var(--k,1) * var(--ts,1))}
 .link .th{flex:none;aspect-ratio:1.91;background:#e8dfcd;overflow:hidden}
 .link .th>img{width:100%;height:100%;object-fit:cover;display:block}
@@ -58,18 +66,18 @@ button{font:inherit;color:inherit}
 .link .ft span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .link .ft a{flex:none;color:#fff;background:var(--walnut);padding:.25em .85em;border-radius:999px;text-decoration:none;font-weight:600}
 .link .ft a:hover{background:var(--yarn)}
-.photo{background:#fdfdfa;padding:10px 10px 0;display:flex;flex-direction:column}
+.photo{background:#fdfdfa;padding:calc(10px * var(--k,1)) calc(10px * var(--k,1)) 0;display:flex;flex-direction:column}
 .photo .im{flex:1;background:#d9d4ca;overflow:hidden}
 .photo .im img{width:100%;height:100%;object-fit:cover;display:block}
-.photo .cap{flex:none;height:40px;font:18px/40px Kalam,"Comic Sans MS",cursive;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;color:#2b2118}
-.photo.sel .cap:empty::before{content:"Double-click to add a caption";color:#a59a8b;font-size:15px}
+.photo .cap{flex:none;--c:calc(var(--k,1) * var(--ts,1));height:calc(40px * var(--c));font:calc(18px * var(--c))/calc(40px * var(--c)) Kalam,"Comic Sans MS",cursive;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;color:#2b2118}
+.photo.sel .cap:empty::before{content:"Double-click to add a caption";color:#a59a8b;font-size:.83em}
 .pin{pointer-events:all;cursor:crosshair}
 .str path{fill:none;stroke-linecap:round}
 .str .hit{stroke:transparent;pointer-events:stroke;cursor:pointer}
 .str .sh{stroke:rgba(45,20,0,.3)}
 .str .hl{stroke:rgba(255,255,255,.3)}
 #tmp{fill:none;stroke-linecap:round;opacity:.8}
-.tag{position:absolute;left:0;top:0;background:#f3ead3;color:#2a1f14;font:15px/1.25 "Special Elite",Georgia,serif;padding:4px 10px 3px;white-space:nowrap;box-shadow:0 2px 5px rgba(40,18,0,.35);cursor:pointer;min-width:40px;text-align:center;outline:none}
+.tag{position:absolute;left:0;top:0;background:#f3ead3;color:#2a1f14;font:calc(15px * var(--ts,1))/1.25 "Special Elite",Georgia,serif;padding:.27em .67em .2em;white-space:nowrap;box-shadow:0 2px 5px rgba(40,18,0,.35);cursor:pointer;min-width:40px;text-align:center;outline:none}
 .tag.sel{outline:2px solid #fff;outline-offset:3px}
 .tag[contenteditable="true"],.tag[contenteditable="plaintext-only"]{cursor:text;user-select:text;-webkit-user-select:text;min-width:90px}
 #mq{position:fixed;display:none;border:1.5px dashed #fff;background:rgba(255,255,255,.12);pointer-events:none;z-index:8}
@@ -146,6 +154,10 @@ button.tape:hover{background:#2c241e}
 #sb .div{flex:none;width:1px;height:22px;background:rgba(255,255,255,.16);margin:0 4px}
 #sb .ts{font-family:Georgia,serif;padding:0 9px}
 #sb .ts.big{font-size:17px}
+#sb .tsn{min-width:40px;justify-content:center;padding:0 6px;font-variant-numeric:tabular-nums;color:#d9cdbd;font-weight:500}
+#sb .tsin{width:64px;height:30px;margin:0 2px;border:0;border-radius:6px;padding:0 6px;font:14px system-ui,sans-serif;background:#fff;color:var(--ink)}
+#sb .ic{padding:0 7px}
+#sb .ic svg{width:17px;height:17px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,10px);background:var(--walnut);color:var(--cink);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 8px 22px rgba(0,0,0,.3)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .dlg{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(25,14,6,.42);padding:16px}
@@ -337,7 +349,7 @@ const boardsEl = $('#boards'), blist = $('#blist'), bq = $('#bq'), acctMenu = $(
 const NOTE = {yellow:'#fde66b', pink:'#f7a8c6', blue:'#a3d4f4', green:'#bde49f', orange:'#ffc376', white:'#fbfaf4'};
 const YARN = {red:'#c1121f', black:'#2b2421', blue:'#1f4fd1', green:'#2c7a35', yellow:'#e2a400'};
 const PINC = [['#ff7a7a','#d7263d','#6e0d19'],['#86b6ff','#1f6feb','#0b347d'],['#86e39a','#2e9e48','#11521f'],['#ffe385','#f2b705','#8a6007'],['#ffffff','#e7e1d3','#958c7a'],['#c9a6ff','#7b3fe4','#371778']];
-const MIN = .04, MAX = 4, PIN_Y = 14, MINW = {note:110, link:200, photo:110};
+const MIN = .04, MAX = 4, PIN_Y = 14, MINW = {note:60, link:120, photo:60};
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SVGNS = 'http://www.w3.org/2000/svg';
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
@@ -425,8 +437,10 @@ function pinPos(it) {
   const r = (it.r || 0) * Math.PI / 180, oy = -it.h / 2 + PIN_Y;
   return {x: it.x + it.w / 2 - oy * Math.sin(r), y: it.y + it.h / 2 + oy * Math.cos(r)};
 }
-function inner(it) {
-  if (it.type === 'note') return `<div class="tx">${esc(it.text)}</div><i class="rs"></i>`;
+const pinHtml = it => `<svg class="pin" data-id="${esc(it.id)}" viewBox="-12 -12 28 28" aria-hidden="true"><use href="#pin${(it.pin | 0) % PINC.length}"/></svg>`;
+function inner(it) { return innerBody(it) + pinHtml(it); }
+function innerBody(it) {
+  if (it.type === 'note') return `<div class="tx">${esc(it.text)}</div><i class="rw"></i><i class="rh"></i><i class="rs"></i>`;
   if (it.type === 'photo') { const s = imgSrc(it.src); return `<div class="im">${s ? `<img src="${esc(s)}" alt="" draggable="false" decoding="async" loading="lazy">` : ''}</div><div class="cap">${esc(it.caption)}</div><i class="rs"></i>`; }
   const img = imgSrc(it.img), ic = imgSrc(it.icon), d = it.site || host(it.url);
   const th = it.pending ? '<div class="ph load">Fetching preview…</div>'
@@ -440,7 +454,7 @@ function build(it) {
   if (editing?.id === it.id) finishEdit();
   let el = els.get(it.id);
   if (!el) { el = document.createElement('div'); el.dataset.id = it.id; els.set(it.id, el); world.appendChild(el); }
-  el.className = `it ${it.type}${it.type === 'note' ? ' ' + it.color : ''}${sel.has(it.id) ? ' sel' : ''}`;
+  el.className = `it ${it.type}${it.type === 'note' ? ' ' + it.color : ''}${sel.has(it.id) ? ' sel' : ''}${el._off ? ' off' : ''}`;
   if (it.type === 'note') el.style.setProperty('--c', NOTE[it.color] || NOTE.yellow);
   el.innerHTML = inner(it);
   place(it);
@@ -467,7 +481,7 @@ function place(it) {
   const el = els.get(it.id); if (!el) return;
   el.style.width = it.w + 'px';
   if (it.type === 'link') { el.style.height = ''; el.style.setProperty('--k', (it.w / 280).toFixed(3)); el.style.setProperty('--ts', it.ts || 1); }
-  else el.style.height = it.h + 'px';
+  else { el.style.height = it.h + 'px'; el.style.setProperty('--k', it.k || 1); if (it.type === 'photo') el.style.setProperty('--ts', it.ts || 1); }
   el.style.transform = `translate(${it.x}px,${it.y}px) rotate(${it.r || 0}deg)`;
   el.style.zIndex = it.z || 1;
 }
@@ -477,13 +491,18 @@ function measure(it) { const el = els.get(it.id); const h = el?.offsetHeight; if
    text fits. grow: 'size' makes the note taller to keep the size that was asked for (A+); true makes it
    taller only when the text would otherwise be cut off at the smallest size. */
 const noteBase = it => clamp(Math.min(it.w / 7.2, it.h / 4.4), 14, 44);
-const NOTE_MAXH = 2400;
+const NOTE_MAXH = 60000;
 function fit(it, grow) {
   const el = els.get(it.id), tx = el?.querySelector('.tx'); if (!tx) return;
-  const want = Math.round(clamp(noteBase(it) * (it.ts || 1), 8, 140)), min = Math.min(11, want);
   const set = v => { tx.style.fontSize = v + 'px'; };
   const over = () => tx.scrollHeight > tx.clientHeight + 1;
   const taller = () => { it.h = Math.round(Math.min(NOTE_MAXH, it.h + tx.scrollHeight - tx.clientHeight + 2)); el.style.height = it.h + 'px'; };
+  if (it.fs) {            // a size someone chose: never shrink it, make room instead
+    const fs = clamp(it.fs, 4, 5000); set(fs);
+    if (over()) taller();
+    el.dataset.fs = fs; return;
+  }
+  const want = Math.round(clamp(noteBase(it) * (it.ts || 1), 8, 140)), min = Math.min(11, want);
   let fs = want; set(fs);
   if (grow === 'size' && over()) taller();
   if (over()) {
@@ -495,6 +514,61 @@ function fit(it, grow) {
   }
   el.dataset.fs = fs;
 }
+/* One idea of size for everything: scaleItem() grows or shrinks an item as a whole, and mainPx() /
+   setMainPx() read and set its main text size in board pixels, whatever kind of item it is. */
+const LINK_PX = 19.8, CAP_PX = 18, TAG_PX = 15;
+const shownFs = it => +els.get(it.id)?.dataset.fs || it.fs || noteBase(it) * (it.ts || 1);
+const photoHt = it => Math.round(10 * (it.k || 1) + (it.w - 20 * (it.k || 1)) / (it.ar || 1.33) + 40 * (it.k || 1) * (it.ts || 1));
+function mainPx(it) {
+  return it.type === 'note' ? shownFs(it) : it.type === 'link' ? LINK_PX * (it.w / 280) * (it.ts || 1) : CAP_PX * (it.k || 1) * (it.ts || 1);
+}
+function setMainPx(it, px) {
+  if (!(px > 0)) return;
+  if (it.type === 'note') { it.fs = +clamp(px, 8, 5000).toFixed(2); delete it.ts; place(it); fit(it); }
+  else if (it.type === 'link') { it.ts = +clamp(px / (LINK_PX * it.w / 280), .6, 400).toFixed(3); place(it); measure(it); }
+  else { it.ts = +clamp(px / (CAP_PX * (it.k || 1)), .6, 400).toFixed(3); it.h = photoHt(it); place(it); }
+}
+function scaleItem(it, f) {
+  if (!(f > 0) || !Number.isFinite(f)) return;
+  if (it.type === 'note') { const fs = shownFs(it); it.w = Math.round(it.w * f); it.h = Math.round(it.h * f); it.k = +((it.k || 1) * f).toFixed(4); it.fs = +(fs * f).toFixed(2); delete it.ts; place(it); fit(it); }
+  else if (it.type === 'photo') { it.w = Math.round(it.w * f); it.k = +((it.k || 1) * f).toFixed(4); it.h = photoHt(it); place(it); }
+  else { it.w = Math.round(it.w * f); place(it); measure(it); }
+}
+/* Layers: items keep the layer they were put on. These move the selection through the stack. */
+function restack(how) {
+  const picked = B.items.filter(i => sel.has(i.id)).sort((a, b) => a.z - b.z); if (!picked.length) return;
+  const rest = B.items.filter(i => !sel.has(i.id)).sort((a, b) => a.z - b.z);
+  const touches = o => picked.some(p => p.x < o.x + o.w && p.x + p.w > o.x && p.y < o.y + o.h && p.y + p.h > o.y);
+  let at;
+  if (how === 'front') at = rest.length;
+  else if (how === 'back') at = 0;
+  else if (how === 'up') {
+    const top = picked[picked.length - 1].z, i = rest.findIndex(o => o.z > top && touches(o));
+    if (i < 0) { toast('Already on top of everything it overlaps.'); return; }
+    at = i + 1;
+  } else {
+    const low = picked[0].z; let i = -1;
+    rest.forEach((o, n) => { if (o.z < low && touches(o)) i = n; });
+    if (i < 0) { toast('Already underneath everything it overlaps.'); return; }
+    at = i;
+  }
+  rest.splice(at, 0, ...picked);
+  rest.forEach((o, n) => { o.z = n + 1; place(o); });
+  B.z = rest.length; commit();
+}
+/* Things far off screen are hidden so a crowded board stays quick to move around. */
+let cullQ = false;
+function cull() {
+  cullQ = false;
+  const a = toWorld(0, 0), b = toWorld(innerWidth, innerHeight), mx = (b.x - a.x) * .5, my = (b.y - a.y) * .5;
+  for (const it of B.items) {
+    const el = els.get(it.id); if (!el) continue;
+    const pad = Math.max(it.w, it.h) * .25;
+    const off = it.x - pad > b.x + mx || it.x + it.w + pad < a.x - mx || it.y - pad > b.y + my || it.y + it.h + pad < a.y - my;
+    if (off !== (el._off || false) && !(off && editing?.id === it.id)) { el._off = off; el.classList.toggle('off', off); }
+  }
+}
+const cullSoon = () => { if (!cullQ) { cullQ = true; requestAnimationFrame(cull); } };
 function renderAll() {
   for (const [id, el] of els) if (!byId(id)) { el.remove(); els.delete(id); }
   for (const id of [...sel]) if (!byId(id)) sel.delete(id);
@@ -541,14 +615,6 @@ function draw() {
     tmp.style.display = '';
   } else tmp.style.display = 'none';
 
-  for (const it of B.items) {
-    let p = pinEls.get(it.id);
-    const ref = '#pin' + ((it.pin | 0) % PINC.length);
-    if (!p) { p = mk('use', {class: 'pin', 'data-id': it.id}, gP); pinEls.set(it.id, p); }
-    if (p.getAttribute('href') !== ref) p.setAttribute('href', ref);
-    const q = pinPos(it); p.setAttribute('x', q.x.toFixed(1)); p.setAttribute('y', q.y.toFixed(1));
-  }
-  for (const [id, p] of pinEls) if (!idx.has(id)) { p.remove(); pinEls.delete(id); }
 
   for (const st of B.strings) {
     const m = mids.get(st.id), isEd = editing?.sid === st.id;
@@ -557,11 +623,12 @@ function draw() {
     if (!t) { t = document.createElement('div'); t.className = 'tag'; t.dataset.sid = st.id; t.textContent = st.label; tagsEl.appendChild(t); tagEls.set(st.id, t); }
     if (!isEd && t.textContent !== st.label) t.textContent = st.label;
     t.style.transform = `translate(${m.mx.toFixed(1)}px,${m.my.toFixed(1)}px) translate(-50%,-50%) rotate(-2deg)`;
+    t.style.setProperty('--ts', st.ts || 1);
     t.classList.toggle('sel', st.id === selStr);
   }
   for (const [id, t] of tagEls) if (!mids.has(id)) { t.remove(); tagEls.delete(id); }
   $('#bString').classList.toggle('on', !!linking);
-  updSB();
+  updSB(); cullSoon();
 }
 
 /* ---------- view ---------- */
@@ -574,7 +641,7 @@ function applyView() {
   vp.style.backgroundSize = `${bs}px ${bs}px`;
   vp.style.backgroundPosition = `${x}px ${y}px`;
   $('#zl').textContent = Math.round(s * 100) + '%';
-  if (s !== lastS || linking) { lastS = s; sched(); } else updSB();
+  if (s !== lastS || linking) { lastS = s; sched(); } else { updSB(); cullSoon(); }
   mmDirty();
 }
 function zoomAt(sx, sy, f) {
@@ -712,15 +779,21 @@ async function checkStale() {
 function refreshSel() { for (const [id, el] of els) el.classList.toggle('sel', sel.has(id)); sched(); }
 function clearSel() { sel.clear(); selStr = null; refreshSel(); }
 function selectString(id) { sel.clear(); selStr = id; refreshSel(); }
-let sbHtml = '';
+let sbHtml = '', sbLock = false;
+const textBtns = n => `<button class="ts" data-act="tsdown" aria-label="Smaller text" title="Smaller text">A−</button><button class="tsn" data-act="tsnum" aria-label="Text size ${n}. Click to type a size." title="Text size. Click to type one.">${n}</button><button class="ts big" data-act="tsup" aria-label="Bigger text" title="Bigger text">A+</button>`;
+const lyr = (act, tip, d) => `<button class="ic" data-act="${act}" aria-label="${tip}" title="${tip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></button>`;
+const LAYER_BTNS = lyr('zfront', 'Bring to front (Shift ])', '<path d="M5 4h14M12 20V9M7 13l5-5 5 5"/>') + lyr('zup', 'Forward one layer (])', '<path d="M12 19V6M6 11l6-6 6 6"/>') +
+  lyr('zdown', 'Back one layer ([)', '<path d="M12 5v13M6 13l6 6 6-6"/>') + lyr('zback', 'Send to back (Shift [)', '<path d="M5 20h14M12 4v11M7 11l5 5 5-5"/>');
 function updSB() {
+  if (sbLock) return;
   let html = '', x = 0, top = 0, bottom = 0;
   if ((G && G.moved) || pinch) { sb.style.display = 'none'; return; }
   if (selStr && mids.has(selStr)) {
     const st = B.strings.find(s => s.id === selStr), m = mids.get(selStr), p = toScreen(m.mx, m.my);
     x = p.x; top = p.y - 24; bottom = p.y + 24;
     html = Object.entries(YARN).map(([k, v]) => `<button class="sw${st.color === k ? ' on' : ''}" data-yarn="${k}" style="background:${v}" aria-label="${k} string"></button>`).join('') +
-      `<span class="div"></span><button data-act="label">${st.label ? 'Edit label' : 'Label'}</button><button data-act="del">Delete</button>`;
+      `<span class="div"></span><button data-act="label">${st.label ? 'Edit label' : 'Label'}</button>` +
+      (st.label ? textBtns(Math.round(TAG_PX * (st.ts || 1))) : '') + `<button data-act="del">Delete</button>`;
   } else if (sel.size) {
     const its = [...sel].map(byId).filter(Boolean); if (!its.length) { sb.style.display = 'none'; return; }
     const b = bbox(its), a = toScreen(b.x0, b.y0), c = toScreen(b.x1, b.y1);
@@ -730,12 +803,14 @@ function updSB() {
       const cur = one ? one.color : '';
       html += Object.entries(NOTE).map(([k, v]) => `<button class="sw${cur === k ? ' on' : ''}" data-color="${k}" style="background:${v}" aria-label="${k} note"></button>`).join('') + '<span class="div"></span>';
     }
-    if (its.some(i => i.type === 'link' || i.type === 'note')) html += `<button class="ts" data-act="tsdown" aria-label="Smaller text" title="Smaller text">A−</button><button class="ts big" data-act="tsup" aria-label="Bigger text" title="Bigger text">A+</button><span class="div"></span>`;
+    const px = its.map(i => Math.round(mainPx(i)));
+    html += textBtns(px.every(v => v === px[0]) ? px[0] : '··') + '<span class="div"></span>';
+    if (!one) html += `<button data-act="matchsize" title="Make them all as wide as the first one you selected">Match size</button><button data-act="matchtext" title="Give them all the text size of the first one you selected">Match text</button><span class="div"></span>`;
     if (one?.type === 'link') html += `<a href="${esc(safeHref(one.url))}" target="_blank" rel="noopener noreferrer">Open</a><button data-act="edit">Edit title</button><button data-act="refresh">Refresh preview</button>`;
     if (one?.type === 'photo') html += `<button data-act="caption">Caption</button>`;
     if (one?.type === 'note') html += `<button data-act="edit">Edit</button>`;
     html += one ? `<button data-act="string">Tie string</button>` : `<button data-act="string">String them together</button>`;
-    html += `<button data-act="del">Delete</button>`;
+    html += '<span class="div"></span>' + LAYER_BTNS + `<span class="div"></span><button data-act="del">Delete</button>`;
   } else { sb.style.display = 'none'; return; }
   if (sbHtml !== html) { sb.innerHTML = html; sbHtml = html; }
   sb.style.display = 'flex';
@@ -760,19 +835,38 @@ sb.addEventListener('click', e => {
   else if (act === 'refresh') { const it = byId([...sel][0]); if (it) { Object.assign(it, {pending: true, title: '', desc: '', img: '', icon: ''}); commit(); build(it); } }
   else if (act === 'tsup' || act === 'tsdown') {
     const f = act === 'tsup' ? 1.15 : 1 / 1.15;
-    for (const id of sel) {
-      const it = byId(id);
-      if (it?.type === 'link') { it.ts = clamp(+((it.ts || 1) * f).toFixed(2), .6, 2.6); place(it); measure(it); }
-      else if (it?.type === 'note') {
-        // start from the size the text is actually drawn at, so every press makes a visible change
-        const shown = +els.get(id)?.dataset.fs || noteBase(it) * (it.ts || 1);
-        it.ts = clamp(+(shown * f / noteBase(it)).toFixed(3), .3, 4);
-        const h0 = it.h; fit(it, act === 'tsup' ? 'size' : false);
-        if (it.h !== h0) { it.ts = clamp(+(shown * f / noteBase(it)).toFixed(3), .3, 4); fit(it); }
-      }
-    }
+    if (selStr) { const st = B.strings.find(s => s.id === selStr); if (st) st.ts = +clamp((st.ts || 1) * f, .6, 400).toFixed(3); }
+    else for (const id of sel) { const it = byId(id); if (it) setMainPx(it, mainPx(it) * f); }
     commit(); sched(); mmDirty();
   }
+  else if (act === 'tsnum') {
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.className = 'tsin'; inp.min = 5; inp.step = 1; inp.value = parseInt(b.textContent) || ''; inp.setAttribute('aria-label', 'Text size');
+    b.replaceWith(inp); sbLock = true; inp.focus(); inp.select();
+    const done = ok => {
+      if (!sbLock) return;
+      sbLock = false; sbHtml = '';
+      const px = +inp.value;
+      if (ok && px > 0) {
+        if (selStr) { const st = B.strings.find(s => s.id === selStr); if (st) st.ts = +clamp(px / TAG_PX, .6, 400).toFixed(3); }
+        else for (const id of sel) { const it = byId(id); if (it) setMainPx(it, px); }
+        commit(); mmDirty();
+      }
+      draw();
+    };
+    inp.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Enter') done(true); else if (ev.key === 'Escape') done(false); });
+    inp.addEventListener('blur', () => done(true));
+  }
+  else if (act === 'matchsize' || act === 'matchtext') {
+    const [ref, ...others] = [...sel].map(byId).filter(Boolean); if (!ref) return;
+    const px = mainPx(ref);
+    for (const it of others) { if (act === 'matchsize') scaleItem(it, ref.w / it.w); else setMainPx(it, px); }
+    commit(); sched(); mmDirty();
+  }
+  else if (act === 'zfront') restack('front');
+  else if (act === 'zup') restack('up');
+  else if (act === 'zdown') restack('down');
+  else if (act === 'zback') restack('back');
 });
 
 /* ---------- creating things ---------- */
@@ -979,7 +1073,15 @@ function finishEdit() {
 function begin(type, e, extra = {}) { G = {type, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, ...extra}; }
 vp.addEventListener('pointerenter', () => { mouse.over = true; });
 vp.addEventListener('pointerleave', () => { mouse.over = false; });
+/* Items under a point, top first. Clicking the same spot again steps down through the pile. */
+function stackAt(x, y) {
+  const out = [];
+  for (const el of document.elementsFromPoint(x, y)) { const id = el.closest?.('.it')?.dataset.id; if (id && !out.includes(id)) out.push(id); }
+  return out;
+}
+let cycleT = 0;
 vp.addEventListener('pointerdown', e => {
+  clearTimeout(cycleT);
   closePops();
   ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
   mouse.x = e.clientX; mouse.y = e.clientY; mouse.over = true;
@@ -1011,17 +1113,23 @@ vp.addEventListener('pointerdown', e => {
   }
   if (strEl || tagEl) { selectString(strEl ? strEl.dataset.id : tagEl.dataset.sid); return; }
   if (itemEl) {
-    const id = itemEl.dataset.id, it = byId(id); if (!it) return;
+    const mods = e.shiftKey || e.metaKey || e.ctrlKey;
+    const resize = t.classList.contains('rs') ? 's' : t.classList.contains('rw') ? 'w' : t.classList.contains('rh') ? 'h' : '';
+    let id = itemEl.dataset.id;
+    // something already selected lies under the pointer, maybe beneath another item: that is what gets grabbed
+    const stack = resize || mods ? [] : stackAt(e.clientX, e.clientY);
+    const held = stack.find(i => sel.has(i));
+    if (held && !sel.has(id)) id = held;
+    const it = byId(id); if (!it) return;
     selStr = null;
     let toggle = false;
-    if (e.shiftKey || e.metaKey || e.ctrlKey) { if (sel.has(id)) toggle = true; else sel.add(id); }
+    const cycle = !mods && !resize && sel.size === 1 && sel.has(id) && stack.length > 1;
+    if (mods) { if (sel.has(id)) toggle = true; else sel.add(id); }
     else if (!sel.has(id)) sel = new Set([id]);
-    const resize = t.classList.contains('rs');
     if (resize) sel = new Set([id]);
-    for (const sid of sel) { const s = byId(sid); if (s && s.z !== B.z) { s.z = ++B.z; place(s); } }
     refreshSel();
-    if (resize) begin('resize', e, {id, w: it.w, h: it.h});
-    else begin('move', e, {id, toggle, orig: [...sel].map(i => { const s = byId(i); return {id: i, x: s.x, y: s.y}; })});
+    if (resize) begin('resize', e, {id, mode: resize, w: it.w, h: it.h, k: it.k || 1, fs: it.type === 'note' ? shownFs(it) : 0});
+    else begin('move', e, {id, toggle, cycle, orig: [...sel].map(i => { const s = byId(i); return {id: i, x: s.x, y: s.y}; })});
     return;
   }
   if (e.shiftKey) { begin('marquee', e, {base: new Set(sel)}); return; }
@@ -1057,11 +1165,15 @@ addEventListener('pointermove', e => {
     sched(); mmDirty();
   } else if (G.type === 'resize') {
     const it = byId(G.id); if (!it) return;
-    it.w = Math.round(Math.max(MINW[it.type], G.w + dx / s));
-    if (it.type === 'note') it.h = Math.round(Math.max(90, G.h + dy / s));
-    else if (it.type === 'photo') it.h = photoH(it.w, it.ar);
+    if (G.mode === 's') {           // corner: the whole item, text and all, in proportion
+      const f = Math.max(MINW[it.type] / G.w, (G.w + dx / s) / G.w);
+      it.w = Math.round(G.w * f);
+      if (it.type === 'note') { it.h = Math.round(G.h * f); it.k = +(G.k * f).toFixed(4); it.fs = +(G.fs * f).toFixed(2); delete it.ts; }
+      else if (it.type === 'photo') { it.k = +(G.k * f).toFixed(4); it.h = photoHt(it); }
+    } else if (G.mode === 'w') it.w = Math.round(Math.max(60 * G.k, G.w + dx / s));     // note edges: shape only
+    else it.h = Math.round(Math.max(50 * G.k, G.h + dy / s));
     place(it);
-    if (it.type === 'note') fit(it); else if (it.type === 'link') measure(it);
+    if (it.type === 'note') fit(it, true); else if (it.type === 'link') measure(it);
     sched(); mmDirty();
   } else if (G.type === 'marquee') {
     const x0 = Math.min(G.sx, e.clientX), y0 = Math.min(G.sy, e.clientY), x1 = Math.max(G.sx, e.clientX), y1 = Math.max(G.sy, e.clientY);
@@ -1082,6 +1194,14 @@ function up(e) {
   else if (g.type === 'move') {
     for (const o of g.orig) els.get(o.id)?.classList.remove('drag');
     if (g.moved) commit(); else if (g.toggle) { sel.delete(g.id); refreshSel(); }
+    else if (g.cycle) {
+      const x = e.clientX, y = e.clientY;
+      cycleT = setTimeout(() => {       // wait out a possible double-click, which edits instead
+        const stack = stackAt(x, y), i = stack.indexOf(g.id);
+        if (editing || stack.length < 2 || i < 0 || !sel.has(g.id) || sel.size !== 1) return;
+        sel = new Set([stack[(i + 1) % stack.length]]); refreshSel();
+      }, 280);
+    }
   } else if (g.type === 'resize') commit();
   else if (g.type === 'marquee') { mq.style.display = 'none'; refreshSel(); }
   else if (g.type === 'link' && linking) {
@@ -1094,13 +1214,15 @@ function up(e) {
 addEventListener('pointerup', up);
 addEventListener('pointercancel', up);
 vp.addEventListener('dblclick', e => {
+  clearTimeout(cycleT);
   const t = e.target;
   if (t.closest(editableSel) || t.closest('a') || t.closest('.pin')) return;
   const tag = t.closest('.tag'), str = t.closest('.str');
   if (tag || str) { editLabel(tag ? tag.dataset.sid : str.dataset.id); return; }
   const el = t.closest('.it');
   if (!el) { const p = toWorld(e.clientX, e.clientY); addNote(p.x, p.y); return; }
-  editItem(byId(el.dataset.id));
+  const one = sel.size === 1 ? byId([...sel][0]) : null;       // a selected item under the pointer wins, even if covered
+  editItem(one && stackAt(e.clientX, e.clientY).includes(one.id) ? one : byId(el.dataset.id));
 });
 function editItem(it) {
   if (!it) return;
@@ -1140,6 +1262,7 @@ document.addEventListener('keydown', e => {
   if (k === ' ') { e.preventDefault(); if (!space) { space = true; vp.classList.add('space'); } return; }
   if (k === 'escape') { if (linking) cancelLink(); else clearSel(); return; }
   if (k === 'backspace' || k === 'delete') { e.preventDefault(); del(); return; }
+  if ((e.code === 'BracketRight' || e.code === 'BracketLeft') && sel.size) { e.preventDefault(); restack(e.code === 'BracketRight' ? (e.shiftKey ? 'front' : 'up') : (e.shiftKey ? 'back' : 'down')); return; }
   if (k === 'enter') { e.preventDefault(); if (selStr) editLabel(selStr); else if (sel.size === 1) editItem(byId([...sel][0])); return; }
   if (k.startsWith('arrow')) {
     e.preventDefault();
@@ -1423,10 +1546,12 @@ function normalize(d) {
   const items = (Array.isArray(d?.items) ? d.items : []).filter(i => i && typeof i.id === 'string' && ['note', 'link', 'photo'].includes(i.type)).map(i => ({
     ...i, x: num(i.x, 0), y: num(i.y, 0), w: num(i.w, 210), h: num(i.h, 190), r: num(i.r, 0), z: num(i.z, 1), pin: num(i.pin, 0),
     ...(i.type === 'note' && {color: NOTE[i.color] ? i.color : 'yellow', text: String(i.text ?? '')}),
-    ...(i.ts != null && {ts: clamp(num(i.ts, 1), .3, 4)}),
+    ...(i.ts != null && {ts: clamp(num(i.ts, 1), .3, 400)}),
+    ...(i.k != null && {k: clamp(num(i.k, 1), .02, 500)}),
+    ...(i.fs != null && {fs: clamp(num(i.fs, 20), 4, 5000)}),
   }));
   const ids = new Set(items.map(i => i.id));
-  const strings = (Array.isArray(d?.strings) ? d.strings : []).filter(s => s && ids.has(s.a) && ids.has(s.b)).map(s => ({id: String(s.id || uid()), a: s.a, b: s.b, color: YARN[s.color] ? s.color : 'red', label: String(s.label || '')}));
+  const strings = (Array.isArray(d?.strings) ? d.strings : []).filter(s => s && ids.has(s.a) && ids.has(s.b)).map(s => ({id: String(s.id || uid()), a: s.a, b: s.b, color: YARN[s.color] ? s.color : 'red', label: String(s.label || ''), ...(s.ts != null && {ts: clamp(num(s.ts, 1), .3, 400)})}));
   const v = d?.view && Number.isFinite(+d.view.s) ? {x: num(d.view.x, 0), y: num(d.view.y, 0), s: clamp(+d.view.s, MIN, MAX)} : null;
   if (NOTE[d?.lastColor]) lastColor = d.lastColor;
   if (YARN[d?.lastYarn]) lastYarn = d.lastYarn;
