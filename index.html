@@ -2112,12 +2112,23 @@ function spotStops(dim, n = 14) {
   for (let i = 0; i <= n; i++) { const x = i / n; out.push([SPOT_CLEAR + (1 - SPOT_CLEAR) * x, dim * x * x * (3 - 2 * x)]); }
   return out;
 }
+/* The pool of light for a stop of rw x rh (half sizes, in pixels) in a W x H picture. A stop that fills the
+   picture would leave the fade off screen, so the pool is pulled in until the corners are properly dark:
+   every stop then gets the same lit middle and dark surround. */
+const SPOT_CORNER = 1.25;
+function spotRadii(rw, rh, W, H) {
+  let rx = rw * SPOT_REACH, ry = rh * SPOT_REACH;
+  const corner = Math.hypot(W / 2 / rx, H / 2 / ry);
+  if (corner < SPOT_CORNER) { rx *= corner / SPOT_CORNER; ry *= corner / SPOT_CORNER; }
+  return [rx, ry];
+}
 function aimDim() {
   const t = P?.show.stops[P.i]; if (!t) return;
   const a = toScreen(t.x, t.y), s = B.view.s;
   const cx = a.x + t.w * s / 2, cy = a.y + t.h * s / 2;
   const stops = spotStops(P.show.dim).map(([p, al]) => `rgba(12,6,0,${al.toFixed(4)}) ${(p * 100).toFixed(1)}%`).join(',');
-  dimEl.style.background = `radial-gradient(ellipse ${(t.w * s / 2 * SPOT_REACH).toFixed(1)}px ${(t.h * s / 2 * SPOT_REACH).toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px,${stops})`;
+  const [rx, ry] = spotRadii(t.w * s / 2, t.h * s / 2, innerWidth, innerHeight);
+  dimEl.style.background = `radial-gradient(ellipse ${rx.toFixed(1)}px ${ry.toFixed(1)}px at ${cx.toFixed(1)}px ${cy.toFixed(1)}px,${stops})`;
 }
 function pHud() {
   const t = P.show.stops[P.i];
@@ -2339,7 +2350,7 @@ async function vidRecord() {
       g.drawImage(m, (c.cx - vw / 2 - R.x0) * kx, (c.cy - vh / 2 - R.y0) * ky, vw * kx, vh * ky, 0, 0, W, H);
       const hw = c.w * c.s, hh = c.h * c.s, hx = (W - hw) / 2, hy = (H - hh) / 2;
       if (plan.dim > 0) {
-        const rx = hw / 2 * SPOT_REACH, ry = hh / 2 * SPOT_REACH;
+        const [rx, ry] = spotRadii(hw / 2, hh / 2, W, H);
         g.save(); g.translate(W / 2, H / 2); g.scale(rx, ry); g.fillStyle = spot;
         g.fillRect(-W / 2 / rx - 1, -H / 2 / ry - 1, W / rx + 2, H / ry + 2); g.restore();
       }
