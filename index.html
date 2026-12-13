@@ -222,7 +222,8 @@ button.tape:hover{background:#2c241e}
 .frame .fl{position:absolute;left:calc(-2px * var(--inv));bottom:100%;margin-bottom:calc(4px * var(--inv));background:#16120f;color:#f6f1e6;font:calc(14px * var(--inv))/1 "Special Elite",Georgia,serif;padding:calc(6px * var(--inv)) calc(9px * var(--inv)) calc(5px * var(--inv));border-radius:calc(3px * var(--inv));white-space:nowrap;pointer-events:auto;cursor:grab;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .frame.on .fl{background:var(--yarn)}
 .frame .fr{position:absolute;right:calc(-9px * var(--inv));bottom:calc(-9px * var(--inv));width:calc(18px * var(--inv));height:calc(18px * var(--inv));border-radius:50%;background:#fff;border:calc(2px * var(--inv)) solid var(--walnut);pointer-events:auto;cursor:nwse-resize}
-#dim{position:fixed;display:none;pointer-events:none;z-index:20;border-radius:10px;box-shadow:0 0 0 200vmax rgba(12,6,0,var(--d,.45)),inset 0 0 28px 4px rgba(12,6,0,calc(var(--d,.45) * .7))}
+/* the surround is full strength outside this box and fades out across a wide band (--f) inside its edge */
+#dim{position:fixed;display:none;pointer-events:none;z-index:20;border-radius:calc(var(--f,120px) * .6);box-shadow:0 0 0 200vmax rgba(12,6,0,var(--d,.45)),inset 0 0 calc(var(--f,120px) / 2) calc(var(--f,120px) / 2) rgba(12,6,0,var(--d,.45))}
 #phud{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:30;display:none;align-items:center;gap:2px;padding:4px;background:rgba(31,24,19,.92);border-radius:12px;color:var(--cink);transition:opacity .35s;white-space:nowrap;max-width:calc(100vw - 16px)}
 #phud.idle{opacity:0}
 #phud button{height:38px;min-width:38px;padding:0 10px;border:0;background:none;color:inherit;border-radius:8px;font-size:17px;cursor:pointer}
@@ -2106,7 +2107,10 @@ let hudT = 0;
 function aimDim() {
   const t = P?.show.stops[P.i]; if (!t) return;
   const a = toScreen(t.x, t.y), s = B.view.s;
-  Object.assign(dimEl.style, {left: a.x + 'px', top: a.y + 'px', width: t.w * s + 'px', height: t.h * s + 'px'});
+  // a wide, soft band: it starts a little inside the stop's edge and reaches full strength well outside it
+  const f = clamp(Math.min(innerWidth, innerHeight) * .16, 70, 240), o = f * .75;
+  dimEl.style.setProperty('--f', f.toFixed(1) + 'px');
+  Object.assign(dimEl.style, {left: a.x - o + 'px', top: a.y - o + 'px', width: t.w * s + o * 2 + 'px', height: t.h * s + o * 2 + 'px'});
 }
 function pHud() {
   const t = P.show.stops[P.i];
@@ -2319,7 +2323,8 @@ async function vidRecord() {
     $('#vidPrevBox').appendChild(out);
     const g = out.getContext('2d', {alpha: false});
     // the dim: a few see-through layers, each with a slightly bigger hole, add up to a soft edge
-    const feather = 18 * plan.k, rad = 10 * plan.k, N = plan.dim > 0 ? clamp(Math.round(feather / 2), 6, 16) : 0, shades = [];
+    // same wide band as live presenting: from a quarter of it inside the stop's edge to three quarters outside
+    const feather = clamp(Math.min(W, H) * .16, 70 * plan.k, 240 * plan.k), rad = feather * .35, N = plan.dim > 0 ? 28 : 0, shades = [];
     for (let j = 0, was = 0; j < N; j++) { const x = (j + 1) / N, now = plan.dim * x * x * (3 - 2 * x); shades.push(`rgba(12,6,0,${(1 - (1 - now) / (1 - was)).toFixed(4)})`); was = now; }
     const draw = c => {
       let m = mips[0]; for (let j = 1; j < mips.length && mips[j].width / RW >= c.s; j++) m = mips[j];
@@ -2327,7 +2332,7 @@ async function vidRecord() {
       g.drawImage(m, (c.cx - vw / 2 - R.x0) * kx, (c.cy - vh / 2 - R.y0) * ky, vw * kx, vh * ky, 0, 0, W, H);
       const hw = c.w * c.s, hh = c.h * c.s, hx = (W - hw) / 2, hy = (H - hh) / 2;
       for (let j = 0; j < N; j++) {
-        const o = feather * j / N;
+        const o = feather * (j / N - .25);
         g.fillStyle = shades[j]; g.beginPath(); g.rect(-2, -2, W + 4, H + 4); vidRound(g, hx - o, hy - o, hw + o * 2, hh + o * 2, rad + o); g.fill('evenodd');
       }
     };
