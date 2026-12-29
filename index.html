@@ -29,7 +29,7 @@ button{font:inherit;color:inherit}
 #vp.panning,#vp.panning .it{cursor:grabbing}
 #vp.linking,#vp.linking .it{cursor:crosshair}
 #world,#tags{position:absolute;left:0;top:0;transform-origin:0 0}
-#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#ink,#inkU{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(70,35,8,.30))}
 .it{position:absolute;left:0;top:0;transform-origin:50% 50%;cursor:grab;box-shadow:0 1px 1px rgba(0,0,0,.18),0 10px 18px -8px rgba(40,18,0,.55)}
 .it.drag{cursor:grabbing;box-shadow:0 2px 3px rgba(0,0,0,.15),0 24px 32px -10px rgba(40,18,0,.6)}
@@ -72,10 +72,11 @@ button{font:inherit;color:inherit}
 .photo .cap{flex:none;--c:calc(var(--k,1) * var(--ts,1));height:calc(40px * var(--c));font:calc(18px * var(--c))/calc(40px * var(--c)) Kalam,"Comic Sans MS",cursive;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;color:#2b2118}
 .photo.sel .cap:empty::before{content:"Double-click to add a caption";color:#a59a8b;font-size:.83em}
 .pin{pointer-events:all;cursor:crosshair}
-.str path{fill:none;stroke-linecap:round}
+.str path,.su path{fill:none;stroke-linecap:round}
 .str .hit{stroke:transparent;pointer-events:stroke;cursor:pointer}
-.str .sh{stroke:rgba(45,20,0,.3)}
-.str .hl{stroke:rgba(255,255,255,.3)}
+.su .sh{stroke:rgba(45,20,0,.3)}
+.str .sh{stroke:#fff}
+.str .hl,.su .hl{stroke:rgba(255,255,255,.3)}
 #tmp{fill:none;stroke-linecap:round;opacity:.8}
 .tag{position:absolute;left:0;top:0;background:#f3ead3;color:#2a1f14;font:calc(15px * var(--ts,1))/1.25 "Special Elite",Georgia,serif;padding:.27em .67em .2em;white-space:nowrap;box-shadow:0 2px 5px rgba(40,18,0,.35);cursor:pointer;min-width:40px;text-align:center;outline:none}
 .tag.sel{outline:2px solid #fff;outline-offset:3px}
@@ -266,6 +267,7 @@ body.presenting.quiet,body.presenting.quiet #vp,body.presenting.quiet #vp .it{cu
 </head>
 <body>
 <div id="vp">
+  <svg id="inkU" aria-hidden="true"><g id="wgU"><g id="gU"></g></g></svg>
   <div id="world"></div>
   <svg id="ink" aria-hidden="true"><defs id="defs"></defs><g id="wg"><g id="gS"></g><path id="tmp" style="display:none"/><g id="gP"></g></g></svg>
   <div id="tags"></div>
@@ -381,7 +383,7 @@ body.presenting.quiet,body.presenting.quiet #vp,body.presenting.quiet #vp .it{cu
       <dt>Notes</dt><dd>Double-click the cork or press N. Double-click a note to edit it; Esc when done. Select a note and use A− / A+ to change its text size, or drag its corner to resize it. A note grows taller when its text no longer fits.</dd>
       <dt>Links</dt><dd>Paste a link anywhere with ⌘V, or press L. Select a card and use A− / A+ to change its text size, or drag its corner to make the whole card bigger. Drop or paste a picture onto a selected card to change its thumbnail.</dd>
       <dt>Photos</dt><dd>Paste, drop, or press P. You can drag images straight from other web pages. Double-click a photo to caption it.</dd>
-      <dt>Red string</dt><dd>Drag from an item's pin onto another item. Or Shift-click several items and press S to string them in that order. Click a string to recolour, label or delete it.</dd>
+      <dt>Red string</dt><dd>Drag from an item's pin onto another item. Or Shift-click several items and press S to string them in that order. Click a string to recolour, label or delete it. String fades where it crosses an item, so you can still read what is underneath; a selected string shows in full.</dd>
       <dt>Select</dt><dd>Shift-drag over the cork to select an area. ⌘D duplicates, Delete removes.</dd>
       <dt>Layers</dt><dd>Items stay on the layer you put them on, so things can pile up. Use the arrows in the toolbar, or [ and ] (with Shift for all the way), to move the selection up or down. Click the same spot again to reach what is underneath.</dd>
       <dt>Size</dt><dd>Drag an item's corner to scale all of it. A− / A+ change just the text, with no upper limit; click the number between them to type a size. On a note, the side and bottom handles change its shape. With several items selected, Match size and Match text copy the first one you picked.</dd>
@@ -458,7 +460,7 @@ body.presenting.quiet,body.presenting.quiet #vp,body.presenting.quiet #vp .it{cu
 <script>
 {
 const $ = (s, r = document) => r.querySelector(s);
-const vp = $('#vp'), world = $('#world'), tagsEl = $('#tags'), framesEl = $('#frames'), wg = $('#wg'), gS = $('#gS'), gP = $('#gP'), tmp = $('#tmp'), sb = $('#sb'), mq = $('#mq');
+const vp = $('#vp'), world = $('#world'), tagsEl = $('#tags'), framesEl = $('#frames'), wg = $('#wg'), gS = $('#gS'), wgU = $('#wgU'), gU = $('#gU'), gP = $('#gP'), tmp = $('#tmp'), sb = $('#sb'), mq = $('#mq');
 const boardsEl = $('#boards'), blist = $('#blist'), bq = $('#bq'), acctMenu = $('#acctMenu');
 const NOTE = {yellow:'#fde66b', pink:'#f7a8c6', blue:'#a3d4f4', green:'#bde49f', orange:'#ffc376', white:'#fbfaf4'};
 const YARN = {red:'#c1121f', black:'#2b2421', blue:'#1f4fd1', green:'#2c7a35', yellow:'#e2a400'};
@@ -474,7 +476,7 @@ let B = {items:[], strings:[], shows:[], view:{x:0, y:0, s:1}, z:1};
 let sel = new Set(), selStr = null, editing = null, linking = null, G = null, pinch = null, space = false;
 let lastColor = 'yellow', lastYarn = 'red';
 let P = null;                      // the running presentation, if any
-const els = new Map(), pinEls = new Map(), strEls = new Map(), tagEls = new Map(), mids = new Map(), inflight = new Set(), ptrs = new Map();
+const els = new Map(), pinEls = new Map(), strEls = new Map(), underEls = new Map(), tagEls = new Map(), mids = new Map(), inflight = new Set(), ptrs = new Map();
 const urls = new Map(), triedRefs = new Set();
 const mouse = {x: innerWidth / 2, y: innerHeight / 2, over: false};
 let wheelZoom = false;
@@ -703,24 +705,35 @@ function curve(a, b) {
   const cx = 2 * mx - (a.x + b.x) / 2, cy = 2 * my - (a.y + b.y) / 2;
   return {d: `M${a.x.toFixed(1)} ${a.y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`, mx, my};
 }
+/* String fades where it crosses an item, so what is written underneath stays readable however many
+   strings meet there. Every string is drawn twice. The real one (shadow, yarn, highlight) sits in a layer
+   under the items, so an item simply covers it. A faint copy, STR_VEIL of full strength, sits in the layer
+   above the items with the band that takes clicks. Over bare cork the two land on top of each other and
+   look like one string; over an item only the faint one shows. A selected string's top copy is drawn at
+   full strength with its white outline, so one string can always be followed across a crowded board. */
+const STR_VEIL = .3;
 function draw() {
   const s = B.view.s, sw = Math.max(3, 2.2 / s), idx = new Map(B.items.map(i => [i.id, i]));
+  const hlw = sw * .35, dash = `${(sw * .9).toFixed(2)} ${(sw * 1.3).toFixed(2)}`;
   mids.clear();
   for (const st of B.strings) {
     const a = idx.get(st.a), b = idx.get(st.b); if (!a || !b) continue;
-    let g = strEls.get(st.id);
+    let g = strEls.get(st.id), u = underEls.get(st.id);
     if (!g) { g = mk('g', {class: 'str', 'data-id': st.id}, gS); for (const c of ['hit', 'sh', 'yn', 'hl']) mk('path', {class: c}, g); strEls.set(st.id, g); }
+    if (!u) { u = mk('g', {class: 'su'}, gU); for (const c of ['sh', 'yn', 'hl']) mk('path', {class: c}, u); u.firstChild.setAttribute('transform', 'translate(2 4)'); underEls.set(st.id, u); }
     const c = curve(pinPos(a), pinPos(b)); mids.set(st.id, c);
-    const [hit, sh, yn, hl] = g.children, on = st.id === selStr;
+    const [hit, sh, yn, hl] = g.children, [ush, uyn, uhl] = u.children, on = st.id === selStr, col = YARN[st.color] || YARN.red, veil = on ? 1 : STR_VEIL;
     for (const p of g.children) p.setAttribute('d', c.d);
+    for (const p of u.children) p.setAttribute('d', c.d);
     hit.setAttribute('stroke-width', 18 / s);
-    sh.setAttribute('stroke-width', on ? sw * 2.8 : sw);
-    sh.setAttribute('transform', on ? '' : 'translate(2 4)');
-    sh.style.stroke = on ? '#fff' : '';
-    yn.setAttribute('stroke', YARN[st.color] || YARN.red); yn.setAttribute('stroke-width', sw);
-    hl.setAttribute('stroke-width', sw * .35); hl.setAttribute('stroke-dasharray', `${(sw * .9).toFixed(2)} ${(sw * 1.3).toFixed(2)}`);
+    ush.setAttribute('stroke-width', sw); ush.style.display = on ? 'none' : '';      // no shadow peeking out from under the selected string's outline
+    uyn.setAttribute('stroke', col); uyn.setAttribute('stroke-width', sw);
+    uhl.setAttribute('stroke-width', hlw); uhl.setAttribute('stroke-dasharray', dash);
+    sh.style.display = on ? '' : 'none'; sh.setAttribute('stroke-width', sw * 2.8);          // the white outline of the selected string
+    yn.setAttribute('stroke', col); yn.setAttribute('stroke-width', sw); yn.setAttribute('stroke-opacity', veil);
+    hl.setAttribute('stroke-width', hlw); hl.setAttribute('stroke-dasharray', dash); hl.setAttribute('stroke-opacity', veil);
   }
-  for (const [id, g] of strEls) if (!mids.has(id)) { g.remove(); strEls.delete(id); }
+  for (const [id, g] of strEls) if (!mids.has(id)) { g.remove(); strEls.delete(id); underEls.get(id)?.remove(); underEls.delete(id); }
 
   if (linking && idx.get(linking.from)) {
     const to = linking.to && idx.get(linking.to) ? pinPos(idx.get(linking.to)) : toWorld(mouse.x, mouse.y);
@@ -752,7 +765,8 @@ function applyView() {
   const {x, y, s} = B.view, T = `translate(${x}px,${y}px) scale(${s})`;
   world.style.transform = T; tagsEl.style.transform = T; framesEl.style.transform = T; framesEl.style.setProperty('--inv', (1 / s).toFixed(4));
   if (P) aimDim();
-  wg.setAttribute('transform', `translate(${x} ${y}) scale(${s})`);
+  const WT = `translate(${x} ${y}) scale(${s})`;
+  wg.setAttribute('transform', WT); wgU.setAttribute('transform', WT);
   const bs = 384 * clamp(s, .3, 2.4);
   vp.style.backgroundSize = `${bs}px ${bs}px`;
   vp.style.backgroundPosition = `${x}px ${y}px`;
@@ -1195,6 +1209,13 @@ function stackAt(x, y) {
   for (const el of document.elementsFromPoint(x, y)) { const id = el.closest?.('.it')?.dataset.id; if (id && !out.includes(id)) out.push(id); }
   return out;
 }
+/* What is at a point once string is looked past. The band that takes clicks for a string lies above
+   everything, so without this a pin that already has string tied to it could not start another one, and
+   an item could not be picked as the other end wherever a string happened to cross it. */
+function underString(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) if (!el.closest?.('#ink')) return el;
+  return null;
+}
 let cycleT = 0;
 vp.addEventListener('pointerdown', e => {
   if (P) { e.preventDefault(); if (e.button === 0) pGo(e.clientX < innerWidth * .2 ? -1 : 1); return; }
@@ -1215,9 +1236,11 @@ vp.addEventListener('pointerdown', e => {
   if (ptrs.size > 2 || e.button === 2) return;
   const t = e.target;
   if (t.closest(editableSel) || t.closest('a')) return;
-  const itemEl = t.closest('.it'), pinEl = t.closest('.pin'), strEl = t.closest('.str'), tagEl = t.closest('.tag');
+  let itemEl = t.closest('.it'), pinEl = t.closest('.pin'), strEl = t.closest('.str');
+  const tagEl = t.closest('.tag'), below = strEl ? underString(e.clientX, e.clientY) : null;
+  if (below?.closest('.pin')) { pinEl = below.closest('.pin'); itemEl = pinEl.closest('.it'); strEl = null; }     // a pin under a string: the pin wins
   if (linking && !linking.drag) {
-    const id = pinEl?.dataset.id || itemEl?.dataset.id;
+    const id = pinEl?.dataset.id || (itemEl || below?.closest('.it'))?.dataset.id;
     if (id && id !== linking.from) { const from = linking.from; cancelLink(); connect(from, id); } else cancelLink();
     e.preventDefault(); return;
   }
@@ -1263,7 +1286,7 @@ addEventListener('pointermove', e => {
     B.view = {s: ns, x: mx - wx * ns, y: my - wy * ns}; applyView(); return;
   }
   if (linking) {
-    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const el = underString(e.clientX, e.clientY);
     const id = (el?.closest('.pin') || el?.closest('.it'))?.dataset.id;
     linking.to = id && id !== linking.from ? id : null; markTarget(linking.to); sched();
   }
@@ -1336,6 +1359,7 @@ vp.addEventListener('dblclick', e => {
   const t = e.target;
   if (t.closest(editableSel) || t.closest('a') || t.closest('.pin')) return;
   const tag = t.closest('.tag'), str = t.closest('.str');
+  if (str && underString(e.clientX, e.clientY)?.closest('.pin')) return;
   if (tag || str) { editLabel(tag ? tag.dataset.sid : str.dataset.id); return; }
   const el = t.closest('.it');
   if (!el) { const p = toWorld(e.clientX, e.clientY); addNote(p.x, p.y); return; }
@@ -1644,7 +1668,7 @@ async function openBoard(id, replace = false) {
   if (boardId && boardId !== id) { finishEdit(); await flushNow(); if (ticket !== opening) return false; }
   writeView(); cancelAnimationFrame(flyRaf); G = null; pinch = null; clearTimeout(saveT); saveT = 0;
   sel = new Set(); selStr = null; U.length = 0; R.length = 0; conflicted = false; dirty = false; inflight.clear(); triedRefs.clear(); resigned.clear();
-  for (const m of [els, pinEls, strEls, tagEls]) { for (const el of m.values()) el.remove(); m.clear(); }
+  for (const m of [els, pinEls, strEls, underEls, tagEls]) { for (const el of m.values()) el.remove(); m.clear(); }
   q.value = ''; res.style.display = 'none'; showId = null; curStop = null;
   boardId = id; boardTitle = d.title || 'Untitled board'; rev = +d.rev || 0;
   B = normalize(d);
@@ -1804,13 +1828,14 @@ function fontCss() {                     // the handwriting and typewriter fonts
   })();
 }
 let tileCv = null;
-function shotStrings(only, sw) {
-  const idx = new Map(B.items.map(i => [i.id, i])); let out = '';
+/* under: the real strings, for the layer beneath the items. Otherwise the faint copy that goes over them (see draw). */
+function shotStrings(only, sw, under) {
+  const idx = new Map(B.items.map(i => [i.id, i])), veil = under ? '' : ` stroke-opacity="${STR_VEIL}"`; let out = '';
   for (const st of B.strings) {
     const a = idx.get(st.a), b = idx.get(st.b); if (!a || !b || (only && !(only.has(a.id) && only.has(b.id)))) continue;
     const d = curve(pinPos(a), pinPos(b)).d, base = `d="${d}" fill="none" stroke-linecap="round"`;
-    out += `<path ${base} stroke="rgba(45,20,0,.3)" stroke-width="${sw}" transform="translate(2 4)"/><path ${base} stroke="${YARN[st.color] || YARN.red}" stroke-width="${sw}"/>` +
-      `<path ${base} stroke="rgba(255,255,255,.3)" stroke-width="${(sw * .35).toFixed(2)}" stroke-dasharray="${(sw * .9).toFixed(2)} ${(sw * 1.3).toFixed(2)}"/>`;
+    out += (under ? `<path ${base} stroke="rgba(45,20,0,.3)" stroke-width="${sw}" transform="translate(2 4)"/>` : '') + `<path ${base} stroke="${YARN[st.color] || YARN.red}" stroke-width="${sw}"${veil}/>` +
+      `<path ${base} stroke="rgba(255,255,255,.3)" stroke-width="${(sw * .35).toFixed(2)}" stroke-dasharray="${(sw * .9).toFixed(2)} ${(sw * 1.3).toFixed(2)}"${veil}/>`;
   }
   return out;
 }
@@ -1825,7 +1850,11 @@ async function snapshot(region, {scale = 2, cork = true, only = null} = {}) {
   root.style.cssText = `position:relative;width:${cw}px;height:${ch}px;overflow:hidden;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#231c16`;
   const stage = document.createElement('div');
   stage.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:translate(${(-region.x0 * s).toFixed(2)}px,${(-region.y0 * s).toFixed(2)}px) scale(${s})`;
-  const pile = document.createElement('div');      // its own stacking layer, so string and labels sit on top as they do on screen
+  const sw = Math.max(3, 2.2 / s), layer = (z, body) => `<svg xmlns="${SVGNS}" width="1" height="1" style="position:absolute;left:0;top:0;z-index:${z};overflow:visible">${body}</svg>`;
+  const under = document.createElement('div');     // the real strings go beneath the items, as on screen
+  under.innerHTML = layer(0, shotStrings(only, sw, true));
+  stage.appendChild(under.firstChild);
+  const pile = document.createElement('div');      // its own stacking layer, so the faint strings and labels sit on top as they do on screen
   pile.style.cssText = 'position:absolute;left:0;top:0;z-index:0';
   stage.appendChild(pile);
   const jobs = []; let missing = 0;
@@ -1845,7 +1874,7 @@ async function snapshot(region, {scale = 2, cork = true, only = null} = {}) {
     pile.appendChild(c);
   }
   const ink = document.createElement('div');
-  ink.innerHTML = `<svg xmlns="${SVGNS}" width="1" height="1" style="position:absolute;left:0;top:0;z-index:1;overflow:visible"><defs>${$('#defs').innerHTML}</defs>${shotStrings(only, Math.max(3, 2.2 / s))}</svg>`;
+  ink.innerHTML = layer(1, `<defs>${$('#defs').innerHTML}</defs>${shotStrings(only, sw, false)}`);
   stage.appendChild(ink.firstChild);
   const idx = new Map(B.items.map(i => [i.id, i]));
   for (const st of B.strings) {

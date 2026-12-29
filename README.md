@@ -119,7 +119,8 @@ Press **?** on the board for the full list. The basics:
 - Items keep their layer, so things can pile up. **[** and **]** move the selection down or up a layer
   (with Shift, all the way). Click the same spot again to reach what's underneath
 - **T** opens Presentation: add stops, then Present glides from one to the next, or Export video saves it as a file. **E** saves a PNG
-- Drag from a pin onto another item to tie red string
+- Drag from a pin onto another item to tie red string. String fades where it crosses an item so the
+  item stays readable; click a string to see all of it
 - **/** to search, **⌘Z** to undo
 
 ## Files
